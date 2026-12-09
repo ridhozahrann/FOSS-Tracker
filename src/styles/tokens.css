@@ -1,0 +1,80 @@
+:root {
+  /* Archival Paper & Ink (Light Default) */
+  --bg-canvas: #F4F2EC;
+  --bg-surface: #FCFBF8;
+  --bg-subtle: #EAE6DC;
+  --bg-hover: #F0EDE5;
+  --bg-masthead: rgba(244, 242, 236, 0.92);
+
+  --ink-primary: #171614;
+  --ink-secondary: #524F49;
+  --ink-muted: #757066;
+
+  --border-hairline: #D8D3C8;
+  --border-medium: #BFB8AA;
+  --border-strong: #171614;
+
+  /* Botanical Forest Ink Accent */
+  --accent: #1B5E3F;
+  --accent-hover: #144930;
+  --accent-soft: #E3EFE8;
+  --accent-ink-on: #FCFBF8;
+
+  /* Semantic Print-Ink Status Tokens */
+  --status-active-fg: #1B5E3F;
+  --status-active-bg: #E2EFE8;
+  --status-slow-fg: #8E510E;
+  --status-slow-bg: #F6EAD6;
+  --status-archived-fg: #9E2E22;
+  --status-archived-bg: #F6E2DF;
+  --dist-fdroid-fg: #1F4B75;
+  --dist-fdroid-bg: #E1ECF5;
+
+  /* Typography */
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Spacing & Radii */
+  --radius-xs: 3px;
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  --shadow-drawer: -12px 0 36px rgba(23, 22, 20, 0.14);
+  --shadow-pop: 0 6px 20px rgba(23, 22, 20, 0.08);
+  --transition-fast: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[data-theme='dark'] {
+  --bg-canvas: #141311;
+  --bg-surface: #1D1B18;
+  --bg-subtle: #26241F;
+  --bg-hover: #25231E;
+  --bg-masthead: rgba(20, 19, 17, 0.92);
+
+  --ink-primary: #ECE8DF;
+  --ink-secondary: #B4AEA3;
+  --ink-muted: #8A8479;
+
+  --border-hairline: #322F29;
+  --border-medium: #454139;
+  --border-strong: #ECE8DF;
+
+  --accent: #5BB98B;
+  --accent-hover: #6FCA9E;
+  --accent-soft: #1C3126;
+  --accent-ink-on: #111613;
+
+  --status-active-fg: #6ECF9E;
+  --status-active-bg: #182F23;
+  --status-slow-fg: #E6AD5C;
+  --status-slow-bg: #302414;
+  --status-archived-fg: #ED8274;
+  --status-archived-bg: #331B18;
+  --dist-fdroid-fg: #7CB3E8;
+  --dist-fdroid-bg: #172738;
+
+  --shadow-drawer: -12px 0 36px rgba(0, 0, 0, 0.45);
+  --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.35);
+}

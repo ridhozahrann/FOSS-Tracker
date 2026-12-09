@@ -1,0 +1,16 @@
+{
+  "name": "foss-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Direktori, kurasi, dan pemantau kesehatan aplikasi Android open-source (FOSS).",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/core.test.mjs"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}
