@@ -1,0 +1,58 @@
+name: Sinkronisasi Katalog & Deploy GitHub Pages
+
+on:
+  schedule:
+    - cron: '0 3 * * 1' # Setiap Senin pukul 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          python3 -m pip install --upgrade pillow
+
+      - name: Sync F-Droid & IzzyOnDroid catalog and optimize WebP icons
+        run: npm run sync
+
+      - name: Run unit tests & production build
+        run: |
+          npm test
+          npm run build
+
+      - name: Commit updated catalog data & icons to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data public/icons
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(sync): update F-Droid & IzzyOnDroid catalog"
+            git push origin HEAD:main
+          fi
+
+      - name: Deploy dist to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          force_orphan: true
+          commit_message: "chore(deploy): publish updated catalog to GitHub Pages"
