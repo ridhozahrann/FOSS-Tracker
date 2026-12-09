@@ -1,17 +1,32 @@
-import { APPS, CATALOG_SNAPSHOT_DATE, CATEGORIES, LICENSE_OPTIONS } from '../data/apps.js';
+import { CATEGORIES, LICENSE_OPTIONS } from '../data/apps.js';
 import { CURATED_COLLECTIONS } from '../data/collections.js';
+import {
+  formatAndroidSdk,
+  getAllApps,
+  getCuratedApps,
+  getReferenceDate,
+  getSyncMeta,
+  hasWideLoaded,
+} from '../lib/catalog.js';
 import { escapeHtml } from '../lib/dom.js';
 import { formatIsoDateId, formatRelativeDate, getStatusMeta } from '../lib/health.js';
-import { computeCatalogStats, computeFilterCounts, searchAndFilterApps } from '../lib/search.js';
+import {
+  computeCatalogStats,
+  computeFilterCounts,
+  paginateResults,
+  searchAndFilterApps,
+  selectAppsPool,
+} from '../lib/search.js';
 import { renderAppEmblem } from '../components/appIcons.js';
 import { icon } from '../components/icons.js';
 
-const APP_MAP = new Map(APPS.map((a) => [a.slug, a]));
 const CATEGORY_MAP = new Map(CATEGORIES.map((c) => [c.id, c.label]));
 
 const QUICK_INTENTS = [
   'pengganti YouTube',
+  'debloat hp',
   'kompres pdf',
+  'password manager',
   'catatan offline',
   'kirim file',
   '2fa',
@@ -45,18 +60,26 @@ function renderStatusBadge(status) {
 
 function buildQuietMetaItems(app) {
   const parts = [];
-  const alts = (app.alternatives || []).slice(0, 2);
-  if (alts.length > 0) parts.push(`Pengganti ${alts.join(', ')}`);
+  if (app.curated) {
+    const alts = (app.alternatives || []).slice(0, 2);
+    if (alts.length > 0) parts.push(`Pengganti ${alts.join(', ')}`);
+  } else if (app.minSdk) {
+    parts.push(`Min ${formatAndroidSdk(app.minSdk)}`);
+  }
+
   parts.push(app.apkDirect ? 'APK Langsung' : 'Via F-Droid');
   if (app.fdroidUrl && app.apkDirect) parts.push('F-Droid');
   if (app.izzyUrl) parts.push('IzzyOnDroid');
   parts.push(app.license);
+  if (Array.isArray(app.antiFeatures) && app.antiFeatures.length > 0) {
+    parts.push(`${app.antiFeatures.length} Anti-Feature`);
+  }
   return parts;
 }
 
-function renderLedgerRow(app, savedSet) {
+function renderLedgerRow(app, savedSet, appLookup, refDate) {
   const isSaved = savedSet.has(app.slug);
-  const successor = app.successorSlug ? APP_MAP.get(app.successorSlug) : null;
+  const successor = app.successorSlug ? appLookup.get(app.successorSlug) : null;
   const isMutedSpark = app.status === 'arsip';
   const metaParts = buildQuietMetaItems(app);
   const catLabel = CATEGORY_MAP.get(app.category) || app.category;
@@ -71,9 +94,11 @@ function renderLedgerRow(app, savedSet) {
             <a href="#/app/${escapeHtml(app.slug)}" class="app-name-link">${escapeHtml(app.name)}</a>
             ${renderStatusBadge(app.status)}
             ${
-              app.matchReason
+              app.curated && app.matchReason
                 ? `<span class="tag tag-match">${escapeHtml(app.matchReason.label)}</span>`
-                : ''
+                : !app.curated
+                  ? `<span class="tag">Indeks Luas</span>`
+                  : ''
             }
           </div>
           <p class="app-tagline">${escapeHtml(app.tagline)}</p>
@@ -94,13 +119,16 @@ function renderLedgerRow(app, savedSet) {
       </div>
 
       <div class="ledger-release-col">
-        <div class="mono ledger-primary-val">${escapeHtml(app.latestVersion)} · ${escapeHtml(formatRelativeDate(app.latestReleaseDate))}</div>
-        <div class="ledger-secondary-val">${app.apkSizeMb} MB · ${escapeHtml(catLabel)}</div>
+        <div class="mono ledger-primary-val">${escapeHtml(app.latestVersion || '—')} · ${escapeHtml(formatRelativeDate(app.latestReleaseDate, refDate))}</div>
+        <div class="ledger-secondary-val">${app.apkSizeMb ? `${app.apkSizeMb} MB · ` : ''}${escapeHtml(catLabel)}</div>
       </div>
 
       <div class="ledger-rhythm-col">
-        ${renderSparkline(app.activitySeries, isMutedSpark)}
-        <span class="mono ledger-rhythm-val">${escapeHtml(shortMomentum)}</span>
+        ${
+          Array.isArray(app.activitySeries) && app.activitySeries.length > 0
+            ? `${renderSparkline(app.activitySeries, isMutedSpark)}<span class="mono ledger-rhythm-val">${escapeHtml(shortMomentum)}</span>`
+            : `<span class="mono ledger-rhythm-val" title="Target Android SDK">${app.targetSdk ? `Target ${escapeHtml(formatAndroidSdk(app.targetSdk))}` : 'Terverifikasi'}</span>`
+        }
       </div>
 
       <div class="ledger-actions">
@@ -127,9 +155,9 @@ function renderLedgerRow(app, savedSet) {
   `;
 }
 
-function renderGridCard(app, savedSet) {
+function renderGridCard(app, savedSet, appLookup, refDate) {
   const isSaved = savedSet.has(app.slug);
-  const successor = app.successorSlug ? APP_MAP.get(app.successorSlug) : null;
+  const successor = app.successorSlug ? appLookup.get(app.successorSlug) : null;
   const metaParts = buildQuietMetaItems(app);
 
   return `
@@ -142,7 +170,7 @@ function renderGridCard(app, savedSet) {
               <a href="#/app/${escapeHtml(app.slug)}" class="app-name-link">${escapeHtml(app.name)}</a>
               ${renderStatusBadge(app.status)}
             </div>
-            <div class="repo-slug">${escapeHtml(app.repo)}</div>
+            <div class="repo-slug">${escapeHtml(app.repo || app.packageId || '')}</div>
           </div>
         </div>
         <p class="app-tagline" style="margin-top:10px;">${escapeHtml(app.tagline)}</p>
@@ -167,7 +195,7 @@ function renderGridCard(app, savedSet) {
 
       <div class="catalog-card-foot">
         <div class="mono" style="font-size:12px;color:var(--ink-secondary);">
-          ${escapeHtml(app.latestVersion)} · ${escapeHtml(formatRelativeDate(app.latestReleaseDate))} · ${app.apkSizeMb} MB
+          ${escapeHtml(app.latestVersion || '—')} · ${escapeHtml(formatRelativeDate(app.latestReleaseDate, refDate))} · ${app.apkSizeMb} MB
         </div>
         <div style="display:flex;gap:6px;align-items:center;">
           <a href="#/app/${escapeHtml(app.slug)}" class="btn btn-sm">Detail</a>
@@ -192,6 +220,7 @@ function buildActiveFilterChips(state) {
   if (state.channels.includes('apkDirect')) chips.push({ key: 'channel:apkDirect', label: 'APK Langsung' });
   if (state.channels.includes('fdroid')) chips.push({ key: 'channel:fdroid', label: 'F-Droid' });
   if (state.channels.includes('izzy')) chips.push({ key: 'channel:izzy', label: 'IzzyOnDroid' });
+  if (state.cleanPrivacyOnly) chips.push({ key: 'cleanPrivacyOnly', label: 'Bebas Anti-Features' });
   if (state.category !== 'all') chips.push({ key: 'category', label: CATEGORY_MAP.get(state.category) || state.category });
   if (state.sizeBucket !== 'all') {
     const sizeLabels = { lt10: '< 10 MB', '10to30': '10–30 MB', gt30: '> 30 MB' };
@@ -201,12 +230,51 @@ function buildActiveFilterChips(state) {
   return chips;
 }
 
+function renderPagination(paged) {
+  if (paged.totalPages <= 1) return '';
+  return `
+    <nav class="pagination-bar" aria-label="Navigasi halaman katalog">
+      <button
+        type="button"
+        class="btn btn-sm"
+        data-page-target="${paged.page - 1}"
+        ${paged.page <= 1 ? 'disabled' : ''}
+      >
+        ${icon('arrowLeft', 14)}
+        <span>Sebelumnya</span>
+      </button>
+      <span class="mono pagination-info">
+        Halaman <strong>${paged.page}</strong> dari ${paged.totalPages} · ${paged.totalItems} aplikasi
+      </span>
+      <button
+        type="button"
+        class="btn btn-sm"
+        data-page-target="${paged.page + 1}"
+        ${paged.page >= paged.totalPages ? 'disabled' : ''}
+      >
+        <span>Berikutnya</span>
+        ${icon('arrowRight', 14)}
+      </button>
+    </nav>
+  `;
+}
+
 export function renderDirectoryView(state, savedSlugs) {
-  const stats = computeCatalogStats(APPS);
-  const counts = computeFilterCounts(APPS);
-  const results = searchAndFilterApps(APPS, state);
+  const allApps = getAllApps();
+  const curatedApps = getCuratedApps();
+  const syncMeta = getSyncMeta();
+  const refDate = getReferenceDate();
+  const appLookup = new Map(allApps.map((a) => [a.slug, a]));
+
+  const statsAll = computeCatalogStats(allApps);
+  const poolForCounts = selectAppsPool(allApps, state);
+  const counts = computeFilterCounts(poolForCounts);
+  const results = searchAndFilterApps(allApps, state, refDate);
+  const paged = paginateResults(results, state.page || 1, 24);
   const savedSet = new Set(savedSlugs);
   const activeChips = buildActiveFilterChips(state);
+  const wideReady = hasWideLoaded();
+  const hasSearch = String(state.query || '').trim().length > 0;
 
   return `
     <div class="container page-main" id="main-content">
@@ -215,19 +283,17 @@ export function renderDirectoryView(state, savedSlugs) {
           <div>
             <h1 id="directory-heading" class="page-title">Direktori Aplikasi Android Open-Source</h1>
             <p class="page-subtitle">
-              Alternatif harian bebas iklan dengan status pemeliharaan dan ketersediaan rilis <code>.apk</code> yang transparan.
+              Alternatif harian bebas iklan dengan pemantau kesehatan proyek dan rilis <code>.apk</code> resmi.
             </p>
           </div>
-          <div class="colophon-inline mono" aria-label="Ringkasan status katalog" title="Snapshot kurasi ${escapeHtml(formatIsoDateId(CATALOG_SNAPSHOT_DATE))}">
-            <span><strong>${stats.total}</strong> aplikasi</span>
+          <div class="colophon-inline mono" aria-label="Ringkasan status katalog">
+            <span><strong>${statsAll.total.toLocaleString('id-ID')}</strong> aplikasi</span>
             <span aria-hidden="true">·</span>
-            <span style="color:var(--status-active-fg);"><strong>${stats.aktif}</strong> aktif</span>
+            <span style="color:var(--status-active-fg);"><strong>${statsAll.aktif.toLocaleString('id-ID')}</strong> aktif</span>
             <span aria-hidden="true">·</span>
-            <span style="color:var(--status-slow-fg);"><strong>${stats.jarang}</strong> jarang</span>
+            <span>${curatedApps.length} kurasi</span>
             <span aria-hidden="true">·</span>
-            <span style="color:var(--status-archived-fg);"><strong>${stats.arsip}</strong> arsip</span>
-            <span aria-hidden="true">·</span>
-            <span>${stats.apkDirect} APK langsung</span>
+            <span>Sinkron ${escapeHtml(formatIsoDateId(syncMeta.syncedAt))}</span>
           </div>
         </div>
 
@@ -238,7 +304,7 @@ export function renderDirectoryView(state, savedSlugs) {
             class="search-input"
             type="search"
             value="${escapeHtml(state.query)}"
-            placeholder="Cari nama aplikasi, fungsi ('kompres pdf', 'catatan offline'), atau pengganti ('pengganti YouTube')..."
+            placeholder="Cari dari ${statsAll.total.toLocaleString('id-ID')} aplikasi (mis. 'pengganti YouTube', 'debloat hp', 'kompres pdf', 'password manager')..."
             aria-label="Cari aplikasi Android open-source berdasarkan nama, fungsi, atau alternatif"
             autocomplete="off"
           />
@@ -293,7 +359,7 @@ export function renderDirectoryView(state, savedSlugs) {
           </div>
 
           <div class="filter-group">
-            <h3 class="filter-group-title">Ketersediaan Rilis</h3>
+            <h3 class="filter-group-title">Rilis &amp; Kebersihan</h3>
             <label class="filter-check">
               <input type="checkbox" data-filter-channel="apkDirect" ${state.channels.includes('apkDirect') ? 'checked' : ''} />
               <span>APK Langsung</span>
@@ -308,6 +374,11 @@ export function renderDirectoryView(state, savedSlugs) {
               <input type="checkbox" data-filter-channel="izzy" ${state.channels.includes('izzy') ? 'checked' : ''} />
               <span>IzzyOnDroid</span>
               <span class="filter-count">${counts.channels.izzy}</span>
+            </label>
+            <label class="filter-check" title="Hanya tampilkan aplikasi tanpa catatan Anti-Features di F-Droid/IzzyOnDroid">
+              <input type="checkbox" id="filter-clean-privacy" ${state.cleanPrivacyOnly ? 'checked' : ''} />
+              <span>Bebas Anti-Features</span>
+              <span class="filter-count">${counts.cleanPrivacy}</span>
             </label>
           </div>
 
@@ -366,6 +437,7 @@ export function renderDirectoryView(state, savedSlugs) {
                 (lic) =>
                   `<option value="${lic}" ${state.license === lic ? 'selected' : ''}>${lic} (${counts.licenses[lic] || 0})</option>`
               ).join('')}
+              <option value="Lainnya" ${state.license === 'Lainnya' ? 'selected' : ''}>Lainnya (${counts.licenses.Lainnya || 0})</option>
             </select>
           </div>
         </aside>
@@ -373,10 +445,30 @@ export function renderDirectoryView(state, savedSlugs) {
         <section aria-label="Hasil Direktori Aplikasi">
           <div class="results-toolbar">
             <div class="results-summary">
-              <div class="results-count" id="results-count-label">
-                <strong>${results.length}</strong> aplikasi
-                <span class="bias-hint" title="Urutan bawaan memprioritaskan proyek aktif &amp; siap pasang di atas repo populer yang sudah usang.">· Diurutkan menurut kesehatan proyek</span>
+              <div class="segmented" role="group" aria-label="Cakupan direktori">
+                <button
+                  type="button"
+                  id="scope-curated-btn"
+                  class="segmented-btn ${!hasSearch && state.scope === 'curated' ? 'is-active' : ''}"
+                  data-scope="curated"
+                >
+                  <span>Pilihan Kurasi</span>
+                  <span class="scope-count mono">${curatedApps.length}</span>
+                </button>
+                <button
+                  type="button"
+                  id="scope-all-btn"
+                  class="segmented-btn ${hasSearch || state.scope === 'all' ? 'is-active' : ''}"
+                  data-scope="all"
+                  title="Tampilkan seluruh indeks F-Droid & IzzyOnDroid yang telah disaring"
+                >
+                  <span>Semua Indeks</span>
+                  <span class="scope-count mono">${wideReady ? allApps.length.toLocaleString('id-ID') : '...'}</span>
+                </button>
               </div>
+              <span class="bias-hint" id="results-count-label">
+                ${paged.totalItems.toLocaleString('id-ID')} hasil${hasSearch ? ' di seluruh indeks' : ''}
+              </span>
             </div>
 
             <div class="toolbar-controls">
@@ -446,18 +538,18 @@ export function renderDirectoryView(state, savedSlugs) {
           }
 
           ${
-            results.length === 0
+            paged.items.length === 0
               ? `
                 <div class="empty-state">
                   <p style="margin:0 0 8px;font-weight:700;font-size:16px;">Tidak ada aplikasi yang cocok dengan kriteria saat ini.</p>
                   <p style="margin:0 0 16px;font-size:14px;color:var(--ink-secondary);">
-                    Coba hapus sebagian filter atau cari dengan fungsi umum seperti "catatan offline", "kompres pdf", atau "browser".
+                    Coba hapus sebagian filter atau cari dengan fungsi umum seperti "catatan offline", "kompres pdf", atau "password manager".
                   </p>
                   <button type="button" class="btn btn-primary" data-reset-filters>Tampilkan Semua Aplikasi</button>
                 </div>
               `
               : state.viewMode === 'grid'
-                ? `<div class="catalog-grid">${results.map((app) => renderGridCard(app, savedSet)).join('')}</div>`
+                ? `<div class="catalog-grid">${paged.items.map((app) => renderGridCard(app, savedSet, appLookup, refDate)).join('')}</div>`
                 : `
                   <div class="ledger-list">
                     <div class="ledger-head-row" aria-hidden="true">
@@ -466,10 +558,12 @@ export function renderDirectoryView(state, savedSlugs) {
                       <span>Ritme</span>
                       <span style="text-align:right;">Aksi</span>
                     </div>
-                    ${results.map((app) => renderLedgerRow(app, savedSet)).join('')}
+                    ${paged.items.map((app) => renderLedgerRow(app, savedSet, appLookup, refDate)).join('')}
                   </div>
                 `
           }
+
+          ${renderPagination(paged)}
 
           <div class="teaser-strip">
             <div>

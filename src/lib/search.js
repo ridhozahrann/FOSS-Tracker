@@ -1,9 +1,10 @@
-import { CATEGORIES, CATALOG_SNAPSHOT_DATE } from '../data/apps.js';
+import { CATEGORIES, CATALOG_SNAPSHOT_DATE, LICENSE_OPTIONS } from '../data/apps.js';
 import { computeHealthScore, daysBetween } from './health.js';
 
 const QUERY_FILLER_REGEX = /^(pengganti|alternatif|mirip|seperti|app|aplikasi|untuk|yang|pengganti dari|alternatif dari)\s+/i;
 
 const CATEGORY_MAP = new Map(CATEGORIES.map((c) => [c.id, c.label]));
+const STANDARD_LICENSES = new Set(LICENSE_OPTIONS);
 
 export function normalizeQuery(raw) {
   let cleaned = String(raw || '').trim().toLowerCase();
@@ -21,6 +22,15 @@ function parseMomentumValue(momentumStr) {
   return -10;
 }
 
+function matchesLicense(appLicense, selectedLicense) {
+  if (!selectedLicense || selectedLicense === 'all') return true;
+  const norm = String(appLicense || '').replace(/-(only|or-later)$/i, '');
+  if (selectedLicense === 'Lainnya') {
+    return !STANDARD_LICENSES.has(norm);
+  }
+  return norm === selectedLicense;
+}
+
 function matchAppQuery(app, rawQuery, normalizedQuery) {
   if (!normalizedQuery && !String(rawQuery || '').trim()) {
     return { matched: true, score: 0, matchReason: null };
@@ -29,6 +39,7 @@ function matchAppQuery(app, rawQuery, normalizedQuery) {
   const rawLower = String(rawQuery || '').trim().toLowerCase();
   const q = normalizedQuery || rawLower;
   const tokens = q.split(/\s+/).filter(Boolean);
+  const curatedBoost = app.curated ? 25 : 0;
 
   // 1. Cek alternatif aplikasi populer (prioritas tinggi bila cocok)
   for (const alt of app.alternatives || []) {
@@ -36,20 +47,21 @@ function matchAppQuery(app, rawQuery, normalizedQuery) {
     if (altLower === q || altLower.includes(q) || q.includes(altLower)) {
       return {
         matched: true,
-        score: 120,
+        score: 120 + curatedBoost,
         matchReason: { type: 'alternative', label: `Alternatif ${alt}` },
       };
     }
   }
 
-  // 2. Cek nama aplikasi & repository
-  const nameLower = app.name.toLowerCase();
-  const repoLower = app.repo.toLowerCase();
+  // 2. Cek nama aplikasi, packageId & repository
+  const nameLower = String(app.name || '').toLowerCase();
+  const repoLower = String(app.repo || '').toLowerCase();
+  const pkgLower = String(app.packageId || '').toLowerCase();
   if (nameLower === q) {
-    return { matched: true, score: 140, matchReason: { type: 'name', label: 'Nama aplikasi cocok' } };
+    return { matched: true, score: 140 + curatedBoost, matchReason: { type: 'name', label: 'Nama aplikasi cocok' } };
   }
-  if (nameLower.includes(q) || repoLower.includes(q)) {
-    return { matched: true, score: 110, matchReason: { type: 'name', label: 'Nama / repo cocok' } };
+  if (nameLower.includes(q) || repoLower.includes(q) || (pkgLower && pkgLower.includes(q))) {
+    return { matched: true, score: 110 + curatedBoost, matchReason: { type: 'name', label: 'Nama / paket cocok' } };
   }
 
   // 3. Cek kata kunci fungsional (contoh: "kompres pdf", "catatan offline", "unduh media")
@@ -58,7 +70,7 @@ function matchAppQuery(app, rawQuery, normalizedQuery) {
     if (kwLower === q || kwLower.includes(q) || q.includes(kwLower)) {
       return {
         matched: true,
-        score: 95,
+        score: 95 + curatedBoost,
         matchReason: { type: 'keyword', label: `Cocok: "${kw}"` },
       };
     }
@@ -69,7 +81,9 @@ function matchAppQuery(app, rawQuery, normalizedQuery) {
   const searchableBlob = [
     app.name,
     app.repo,
+    app.packageId || '',
     app.tagline,
+    app.description || '',
     catLabel,
     app.summary10s?.fungsi || '',
     app.summary10s?.cocokUntuk || '',
@@ -88,7 +102,7 @@ function matchAppQuery(app, rawQuery, normalizedQuery) {
     if (altHit) {
       return {
         matched: true,
-        score: 85,
+        score: 85 + curatedBoost,
         matchReason: { type: 'alternative', label: `Alternatif ${altHit}` },
       };
     }
@@ -97,17 +111,25 @@ function matchAppQuery(app, rawQuery, normalizedQuery) {
     );
     return {
       matched: true,
-      score: 70,
+      score: 70 + curatedBoost,
       matchReason: kwHit
         ? { type: 'keyword', label: `Fungsi: ${kwHit}` }
-        : { type: 'keyword', label: 'Sesuai deskripsi fungsi' },
+        : { type: 'keyword', label: 'Sesuai deskripsi' },
     };
   }
 
   return { matched: false, score: 0, matchReason: null };
 }
 
-export function searchAndFilterApps(apps, state = {}) {
+export function selectAppsPool(apps, state = {}) {
+  const hasQuery = String(state.query || '').trim().length > 0;
+  if (hasQuery || state.scope === 'all') {
+    return apps;
+  }
+  return apps.filter((a) => a.curated !== false);
+}
+
+export function searchAndFilterApps(apps, state = {}, referenceDate = CATALOG_SNAPSHOT_DATE) {
   const {
     query = '',
     status = 'all',
@@ -115,16 +137,22 @@ export function searchAndFilterApps(apps, state = {}) {
     category = 'all',
     license = 'all',
     sizeBucket = 'all',
+    cleanPrivacyOnly = false,
     sort = 'health',
   } = state;
 
+  const pool = selectAppsPool(apps, state);
   const normalizedQuery = normalizeQuery(query);
   const results = [];
 
-  for (const app of apps) {
+  for (const app of pool) {
     if (status && status !== 'all' && app.status !== status) continue;
     if (category && category !== 'all' && app.category !== category) continue;
-    if (license && license !== 'all' && app.license !== license) continue;
+    if (!matchesLicense(app.license, license)) continue;
+
+    if (cleanPrivacyOnly && Array.isArray(app.antiFeatures) && app.antiFeatures.length > 0) {
+      continue;
+    }
 
     if (Array.isArray(channels) && channels.length > 0) {
       const hasApkDirect = channels.includes('apkDirect');
@@ -148,17 +176,15 @@ export function searchAndFilterApps(apps, state = {}) {
       ...app,
       _searchScore: qMatch.score,
       matchReason: qMatch.matchReason,
-      healthScore: computeHealthScore(app, CATALOG_SNAPSHOT_DATE),
+      healthScore: computeHealthScore(app, referenceDate),
     });
   }
 
   const statusOrder = { aktif: 0, jarang: 1, arsip: 2 };
 
   results.sort((a, b) => {
-    // Jika pengguna mengetik pencarian, prioritaskan relevansi lalu kesehatan
     if (normalizedQuery && a._searchScore !== b._searchScore) {
       const statusDiff = statusOrder[a.status] - statusOrder[b.status];
-      // Aplikasi arsip tetap ditempatkan di bawah aplikasi aktif jika relevansi sebanding
       if (sort === 'health' && statusDiff !== 0) return statusDiff;
       return b._searchScore - a._searchScore;
     }
@@ -166,8 +192,8 @@ export function searchAndFilterApps(apps, state = {}) {
     switch (sort) {
       case 'newest': {
         const ageDiff =
-          daysBetween(a.latestReleaseDate, CATALOG_SNAPSHOT_DATE) -
-          daysBetween(b.latestReleaseDate, CATALOG_SNAPSHOT_DATE);
+          daysBetween(a.latestReleaseDate, referenceDate) -
+          daysBetween(b.latestReleaseDate, referenceDate);
         if (ageDiff !== 0) return ageDiff;
         return b.healthScore - a.healthScore;
       }
@@ -186,10 +212,11 @@ export function searchAndFilterApps(apps, state = {}) {
       default: {
         const sDiff = statusOrder[a.status] - statusOrder[b.status];
         if (sDiff !== 0) return sDiff;
+        if (Boolean(b.curated) !== Boolean(a.curated)) return b.curated ? 1 : -1;
         if (b.healthScore !== a.healthScore) return b.healthScore - a.healthScore;
         const ageDiff =
-          daysBetween(a.latestReleaseDate, CATALOG_SNAPSHOT_DATE) -
-          daysBetween(b.latestReleaseDate, CATALOG_SNAPSHOT_DATE);
+          daysBetween(a.latestReleaseDate, referenceDate) -
+          daysBetween(b.latestReleaseDate, referenceDate);
         if (ageDiff !== 0) return ageDiff;
         return a.name.localeCompare(b.name, 'id');
       }
@@ -197,6 +224,21 @@ export function searchAndFilterApps(apps, state = {}) {
   });
 
   return results;
+}
+
+export function paginateResults(items, page = 1, pageSize = 24) {
+  const totalItems = items.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const safePage = Math.min(totalPages, Math.max(1, Number(page) || 1));
+  const start = (safePage - 1) * pageSize;
+  const end = start + pageSize;
+  return {
+    items: items.slice(start, end),
+    page: safePage,
+    pageSize,
+    totalItems,
+    totalPages,
+  };
 }
 
 export function computeCatalogStats(apps) {
@@ -223,8 +265,9 @@ export function computeFilterCounts(apps) {
   const status = { all: apps.length, aktif: 0, jarang: 0, arsip: 0 };
   const channels = { apkDirect: 0, fdroid: 0, izzy: 0 };
   const categories = { all: apps.length };
-  const licenses = { all: apps.length };
+  const licenses = { all: apps.length, Lainnya: 0 };
   const sizes = { all: apps.length, lt10: 0, '10to30': 0, gt30: 0 };
+  let cleanPrivacy = 0;
 
   for (const app of apps) {
     if (status[app.status] !== undefined) status[app.status] += 1;
@@ -232,11 +275,22 @@ export function computeFilterCounts(apps) {
     if (app.fdroidUrl) channels.fdroid += 1;
     if (app.izzyUrl) channels.izzy += 1;
     categories[app.category] = (categories[app.category] || 0) + 1;
-    licenses[app.license] = (licenses[app.license] || 0) + 1;
+
+    const normLic = String(app.license || '').replace(/-(only|or-later)$/i, '');
+    if (STANDARD_LICENSES.has(normLic)) {
+      licenses[normLic] = (licenses[normLic] || 0) + 1;
+    } else {
+      licenses.Lainnya += 1;
+    }
+
     if (app.apkSizeMb < 10) sizes.lt10 += 1;
     else if (app.apkSizeMb <= 30) sizes['10to30'] += 1;
     else sizes.gt30 += 1;
+
+    if (!Array.isArray(app.antiFeatures) || app.antiFeatures.length === 0) {
+      cleanPrivacy += 1;
+    }
   }
 
-  return { status, channels, categories, licenses, sizes };
+  return { status, channels, categories, licenses, sizes, cleanPrivacy };
 }

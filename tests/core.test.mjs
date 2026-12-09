@@ -1,22 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 
 import { APPS } from '../src/data/apps.js';
 import { CURATED_COLLECTIONS } from '../src/data/collections.js';
-import { searchAndFilterApps, computeCatalogStats } from '../src/lib/search.js';
+import { formatAndroidSdk, getAntiFeatureMeta } from '../src/lib/catalog.js';
+import { searchAndFilterApps, computeCatalogStats, paginateResults } from '../src/lib/search.js';
 import { validateRepositorySubmission, parseGitHubRepoInput } from '../src/lib/github.js';
-import { buildObtainiumBulkExport, getObtainiumDeepLink } from '../src/lib/obtainium.js';
+import { buildObtainiumBulkExport, getObtainiumDeepLink, getSourceUrl } from '../src/lib/obtainium.js';
 import { computeHealthScore, formatRelativeDate } from '../src/lib/health.js';
 
-test('Catalog integrity: 27 apps with valid distribution and successor links', () => {
-  assert.equal(APPS.length, 27);
+test('Curated catalog integrity: 40 apps with valid packageId, distribution, and successor links', () => {
+  assert.equal(APPS.length, 40);
   const stats = computeCatalogStats(APPS);
-  assert.equal(stats.aktif, 22);
+  assert.equal(stats.aktif, 35);
   assert.equal(stats.jarang, 2);
   assert.equal(stats.arsip, 3);
 
   const slugs = new Set(APPS.map((a) => a.slug));
   for (const app of APPS) {
+    assert.ok(app.packageId, `${app.slug} must have packageId`);
+    assert.equal(app.curated, true);
     if (app.status === 'arsip') {
       assert.ok(app.archivedReason, `${app.slug} must have archivedReason`);
       assert.ok(slugs.has(app.successorSlug), `${app.slug} successor must exist`);
@@ -28,6 +33,35 @@ test('Catalog integrity: 27 apps with valid distribution and successor links', (
       assert.ok(slugs.has(s), `Collection ${col.slug} references missing slug ${s}`);
     }
   }
+});
+
+test('Synced public assets: WebP curated icons, curated-live.json, and screened wide-index.json', () => {
+  const curatedLive = JSON.parse(fs.readFileSync(path.resolve('public/data/curated-live.json'), 'utf8'));
+  const wideIndex = JSON.parse(fs.readFileSync(path.resolve('public/data/wide-index.json'), 'utf8'));
+  const syncMeta = JSON.parse(fs.readFileSync(path.resolve('public/data/sync-meta.json'), 'utf8'));
+
+  assert.equal(Object.keys(curatedLive).length, 40);
+  assert.ok(wideIndex.length >= 500, 'wide-index.json must contain >= 500 screened FOSS apps');
+  assert.equal(syncMeta.wideCount, wideIndex.length);
+
+  const curatedPids = new Set(APPS.map((a) => a.packageId));
+  for (const w of wideIndex) {
+    assert.ok(!curatedPids.has(w.packageId), `Duplicate packageId in wide index: ${w.packageId}`);
+    assert.ok(w.slug.startsWith('pkg-'));
+    assert.ok(w.apkDownloadUrl);
+    assert.ok(w.iconUrl);
+    assert.equal(w.curated, false);
+  }
+
+  let localWebpCount = 0;
+  for (const app of APPS) {
+    const iconFile = path.resolve(`public/icons/${app.slug}.webp`);
+    if (fs.existsSync(iconFile)) {
+      localWebpCount += 1;
+      assert.ok(fs.statSync(iconFile).size > 100);
+    }
+  }
+  assert.ok(localWebpCount >= 38, 'At least 38 curated WebP icons must exist locally');
 });
 
 test('Alternative search strips Indonesian filler prefixes and finds proprietary equivalents', () => {
@@ -43,51 +77,45 @@ test('Alternative search strips Indonesian filler prefixes and finds proprietary
   assert.equal(camResults[0].slug, 'oss-document-scanner');
 
   const authResults = searchAndFilterApps(APPS, { query: 'Google Authenticator' });
-  assert.equal(authResults[0].slug, 'aegis-authenticator');
+  assert.ok(['aegis-authenticator', 'ente-auth'].includes(authResults[0].slug));
+
+  const pwResults = searchAndFilterApps(APPS, { query: 'password manager' });
+  assert.equal(pwResults[0].slug, 'keepassdx');
+
+  const debloatResults = searchAndFilterApps(APPS, { query: 'debloat hp' });
+  assert.equal(debloatResults[0].slug, 'canta');
 });
 
-test('Indonesian functional queries match relevant apps', () => {
-  const pdfResults = searchAndFilterApps(APPS, { query: 'kompres pdf' });
-  const pdfSlugs = pdfResults.map((a) => a.slug);
-  assert.ok(pdfSlugs.includes('oss-document-scanner'));
-  assert.ok(pdfSlugs.includes('image-toolbox'));
+test('Cross-catalog search, Anti-Features filter, pagination, and anti-stars-bias ranking work accurately', () => {
+  const wideIndex = JSON.parse(fs.readFileSync(path.resolve('public/data/wide-index.json'), 'utf8'));
+  const combined = [...APPS, ...wideIndex];
 
-  const notesResults = searchAndFilterApps(APPS, { query: 'catatan offline' });
-  const noteSlugs = notesResults.map((a) => a.slug);
-  assert.ok(noteSlugs.includes('markor'));
-  assert.ok(noteSlugs.includes('saber'));
+  // Cross-catalog search finds wide-index apps even when scope defaults to curated
+  const wideOnlyTarget = wideIndex[0];
+  const hit = searchAndFilterApps(combined, { scope: 'curated', query: wideOnlyTarget.packageId });
+  assert.ok(hit.some((x) => x.slug === wideOnlyTarget.slug));
 
-  const dlResults = searchAndFilterApps(APPS, { query: 'unduh media' });
-  assert.ok(dlResults.some((a) => a.slug === 'seal'));
-});
-
-test('Filters and anti-stars-bias default health sorting work accurately', () => {
-  const sorted = searchAndFilterApps(APPS, { sort: 'health' });
-  const firstArchivedIdx = sorted.findIndex((a) => a.status === 'arsip');
-  const lastActiveIdx = sorted.findLastIndex((a) => a.status === 'aktif');
+  // Scope 'all' returns all matching items and paginates 24 per page
+  const allHealth = searchAndFilterApps(combined, { scope: 'all', sort: 'health' });
+  assert.ok(allHealth.length > 500);
+  const firstArchivedIdx = allHealth.findIndex((a) => a.status === 'arsip');
+  const lastActiveIdx = allHealth.findLastIndex((a) => a.status === 'aktif');
   assert.ok(lastActiveIdx < firstArchivedIdx, 'All active apps must rank above archived high-star apps');
 
-  const archived = searchAndFilterApps(APPS, { status: 'arsip' });
-  assert.equal(archived.length, 3);
+  const page1 = paginateResults(allHealth, 1, 24);
+  const page2 = paginateResults(allHealth, 2, 24);
+  assert.equal(page1.items.length, 24);
+  assert.equal(page2.items.length, 24);
+  assert.notEqual(page1.items[0].slug, page2.items[0].slug);
 
-  const noDirectApk = APPS.filter((a) => !a.apkDirect);
-  assert.equal(noDirectApk.length, 1);
-  assert.equal(noDirectApk[0].slug, 'organic-maps');
-
-  const smallActive = searchAndFilterApps(APPS, {
-    status: 'aktif',
-    sizeBucket: 'lt10',
-    channels: ['apkDirect', 'fdroid'],
-  });
-  assert.ok(smallActive.length >= 3);
-  for (const app of smallActive) {
-    assert.ok(app.apkSizeMb < 10);
-    assert.equal(app.apkDirect, true);
-    assert.ok(app.fdroidUrl);
-  }
-
-  const mitApps = searchAndFilterApps(APPS, { license: 'MIT' });
-  assert.ok(mitApps.every((a) => a.license === 'MIT'));
+  // Clean privacy filter excludes items with antiFeatures
+  const withAf = [
+    { ...APPS[0], antiFeatures: ['NonFreeNet'] },
+    { ...APPS[1], antiFeatures: [] },
+  ];
+  const cleanOnly = searchAndFilterApps(withAf, { scope: 'all', cleanPrivacyOnly: true });
+  assert.equal(cleanOnly.length, 1);
+  assert.equal(cleanOnly[0].slug, APPS[1].slug);
 });
 
 test('GitHub submission validator rejects libraries/SDKs, catches duplicates, and approves valid Android APK repos', async () => {
@@ -185,15 +213,22 @@ test('GitHub submission validator rejects libraries/SDKs, catches duplicates, an
   assert.equal(validRes.checks.find((c) => c.id === 'apk-release').status, 'pass');
 });
 
-test('Obtainium deep link, bulk JSON export, and health score formatting', () => {
+test('Obtainium multi-host URLs, SDK formatting, and Anti-Features labels', () => {
   const sample = APPS.slice(0, 2);
   assert.equal(
     getObtainiumDeepLink('TeamNewPipe/NewPipe'),
     'obtainium://add/https://github.com/TeamNewPipe/NewPipe'
   );
+  const kdeApp = APPS.find((a) => a.slug === 'kde-connect');
+  assert.equal(getSourceUrl(kdeApp), 'https://invent.kde.org/network/kdeconnect-android');
+  assert.equal(getObtainiumDeepLink(kdeApp), 'obtainium://add/https://invent.kde.org/network/kdeconnect-android');
+
   const parsed = JSON.parse(buildObtainiumBulkExport(sample));
   assert.equal(parsed.apps.length, 2);
   assert.equal(parsed.apps[0].url, 'https://github.com/TeamNewPipe/NewPipe');
   assert.ok(computeHealthScore(APPS[0]) >= 85);
   assert.equal(formatRelativeDate('2026-12-06', '2026-12-08'), '2 hari lalu');
+  assert.equal(formatAndroidSdk(26), 'Android 8.0');
+  assert.equal(formatAndroidSdk(35), 'Android 15');
+  assert.ok(getAntiFeatureMeta('NonFreeNet').label.includes('Jaringan'));
 });

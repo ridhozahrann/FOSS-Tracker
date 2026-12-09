@@ -2,8 +2,14 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/components.css';
 
-import { APPS, CATALOG_SNAPSHOT_DATE } from './data/apps.js';
 import { CURATED_COLLECTIONS } from './data/collections.js';
+import {
+  getAllApps,
+  getAppBySlug,
+  getReferenceDate,
+  getSyncMeta,
+  hydrateCatalog,
+} from './lib/catalog.js';
 import { copyTextToClipboard, escapeHtml, triggerJsonDownload } from './lib/dom.js';
 import { fetchLiveRepoMetadata, validateRepositorySubmission } from './lib/github.js';
 import { formatIsoDateId } from './lib/health.js';
@@ -11,7 +17,7 @@ import {
   buildMarkdownList,
   buildObtainiumBulkExport,
   buildPlainUrlList,
-  getRepoUrl,
+  getSourceUrl,
 } from './lib/obtainium.js';
 import {
   addIssueReportLog,
@@ -38,21 +44,22 @@ import {
 } from './views/collectionsView.js';
 import { renderSubmitView } from './views/submitView.js';
 
-const APP_MAP = new Map(APPS.map((a) => [a.slug, a]));
-
 const appState = {
   theme: getThemePreference(),
   savedSlugs: getSavedSlugs(),
   drawerOpen: false,
   directory: {
+    scope: 'curated',
     query: '',
     status: 'all',
     channels: [],
     category: 'all',
     license: 'all',
     sizeBucket: 'all',
+    cleanPrivacyOnly: false,
     sort: 'health',
     viewMode: 'ledger',
+    page: 1,
     mobileFiltersOpen: false,
   },
   detail: {
@@ -105,7 +112,7 @@ function updateSeoMetadata(route) {
     'Temukan aplikasi Android open-source yang relevan, jelas ketersediaan rilis APK-nya, dan masih aktif dirawat.';
 
   if (route.name === 'detail') {
-    const app = APP_MAP.get(route.params.slug);
+    const app = getAppBySlug(route.params.slug);
     if (app) {
       title = `${app.name} (${app.latestVersion}) — Kesehatan & Unduh APK | FOSS Tracker`;
       desc = `${app.tagline} Status: ${app.status}, ukuran APK ~${app.apkSizeMb} MB, lisensi ${app.license}.`;
@@ -129,6 +136,7 @@ function updateSeoMetadata(route) {
 }
 
 function renderFooter() {
+  const meta = getSyncMeta();
   return `
     <footer class="site-footer">
       <div class="container footer-inner">
@@ -137,7 +145,7 @@ function renderFooter() {
           Bebas pelacak, bebas iklan, dan bebas bias skor popularitas lama.
         </div>
         <div class="mono" style="font-size:12px;">
-          Snapshot kurasi: ${escapeHtml(formatIsoDateId(CATALOG_SNAPSHOT_DATE))} · Metadata GitHub API + Kurasi Manual
+          Sinkron: ${escapeHtml(formatIsoDateId(getReferenceDate()))} · ${meta.totalCount} aplikasi (${meta.sources.join(' + ')})
         </div>
       </div>
     </footer>
@@ -169,8 +177,8 @@ function render({ preserveSearchFocus = false } = {}) {
 
   if (route.name === 'detail') {
     navKey = 'directory';
-    const app = APP_MAP.get(route.params.slug);
-    const liveMeta = app ? getLiveMetaCache(app.repo) : null;
+    const app = getAppBySlug(route.params.slug);
+    const liveMeta = app && app.repo ? getLiveMetaCache(app.repo) : null;
     mainHtml = renderDetailView(route.params.slug, appState.detail, appState.savedSlugs, liveMeta);
   } else if (route.name === 'collections') {
     navKey = 'collections';
@@ -190,7 +198,7 @@ function render({ preserveSearchFocus = false } = {}) {
     mainHtml = renderDirectoryView(appState.directory, appState.savedSlugs);
   }
 
-  const savedApps = appState.savedSlugs.map((s) => APP_MAP.get(s)).filter(Boolean);
+  const savedApps = appState.savedSlugs.map((s) => getAppBySlug(s)).filter(Boolean);
 
   root.innerHTML = `
     ${renderHeader({
@@ -228,34 +236,27 @@ function resetDirectoryFilters() {
   appState.directory.category = 'all';
   appState.directory.license = 'all';
   appState.directory.sizeBucket = 'all';
+  appState.directory.cleanPrivacyOnly = false;
   appState.directory.sort = 'health';
+  appState.directory.page = 1;
 }
 
 function bindViewEvents(route) {
   // Header & Drawer controls
-  const themeBtn = document.getElementById('theme-toggle-btn');
-  if (themeBtn) {
-    themeBtn.addEventListener('click', () => {
-      appState.theme = setThemePreference(appState.theme === 'dark' ? 'light' : 'dark');
-      render();
-    });
-  }
+  document.getElementById('theme-toggle-btn')?.addEventListener('click', () => {
+    appState.theme = setThemePreference(appState.theme === 'dark' ? 'light' : 'dark');
+    render();
+  });
 
-  const openDrawerBtn = document.getElementById('open-saved-drawer-btn');
-  if (openDrawerBtn) {
-    openDrawerBtn.addEventListener('click', () => {
-      appState.drawerOpen = true;
-      render();
-    });
-  }
+  document.getElementById('open-saved-drawer-btn')?.addEventListener('click', () => {
+    appState.drawerOpen = true;
+    render();
+  });
 
-  const closeDrawerBtn = document.getElementById('close-saved-drawer-btn');
-  if (closeDrawerBtn) {
-    closeDrawerBtn.addEventListener('click', () => {
-      appState.drawerOpen = false;
-      render();
-    });
-  }
+  document.getElementById('close-saved-drawer-btn')?.addEventListener('click', () => {
+    appState.drawerOpen = false;
+    render();
+  });
 
   const backdrop = document.getElementById('saved-drawer-backdrop');
   if (backdrop) {
@@ -278,48 +279,36 @@ function bindViewEvents(route) {
     });
   });
 
-  const drawerDlBtn = document.getElementById('drawer-download-obtainium-btn');
-  if (drawerDlBtn) {
-    drawerDlBtn.addEventListener('click', () => {
-      const savedApps = appState.savedSlugs.map((s) => APP_MAP.get(s)).filter(Boolean);
-      const json = buildObtainiumBulkExport(savedApps);
-      triggerJsonDownload('foss-tracker-obtainium.json', json);
-      showToast(`Mengunduh Obtainium JSON (${savedApps.length} aplikasi).`);
-    });
-  }
+  document.getElementById('drawer-download-obtainium-btn')?.addEventListener('click', () => {
+    const savedApps = appState.savedSlugs.map((s) => getAppBySlug(s)).filter(Boolean);
+    const json = buildObtainiumBulkExport(savedApps);
+    triggerJsonDownload('foss-tracker-obtainium.json', json);
+    showToast(`Mengunduh Obtainium JSON (${savedApps.length} aplikasi).`);
+  });
 
-  const drawerMdBtn = document.getElementById('drawer-copy-markdown-btn');
-  if (drawerMdBtn) {
-    drawerMdBtn.addEventListener('click', async () => {
-      const savedApps = appState.savedSlugs.map((s) => APP_MAP.get(s)).filter(Boolean);
-      await copyTextToClipboard(buildMarkdownList(savedApps, 'Daftar Pilihan FOSS Tracker'));
-      showToast('Daftar Markdown disalin ke papan klip.');
-    });
-  }
+  document.getElementById('drawer-copy-markdown-btn')?.addEventListener('click', async () => {
+    const savedApps = appState.savedSlugs.map((s) => getAppBySlug(s)).filter(Boolean);
+    await copyTextToClipboard(buildMarkdownList(savedApps, 'Daftar Pilihan FOSS Tracker'));
+    showToast('Daftar Markdown disalin ke papan klip.');
+  });
 
-  const drawerUrlsBtn = document.getElementById('drawer-copy-urls-btn');
-  if (drawerUrlsBtn) {
-    drawerUrlsBtn.addEventListener('click', async () => {
-      const savedApps = appState.savedSlugs.map((s) => APP_MAP.get(s)).filter(Boolean);
-      await copyTextToClipboard(buildPlainUrlList(savedApps));
-      showToast('Daftar URL repository disalin.');
-    });
-  }
+  document.getElementById('drawer-copy-urls-btn')?.addEventListener('click', async () => {
+    const savedApps = appState.savedSlugs.map((s) => getAppBySlug(s)).filter(Boolean);
+    await copyTextToClipboard(buildPlainUrlList(savedApps));
+    showToast('Daftar URL repository disalin.');
+  });
 
-  const clearSavedBtn = document.getElementById('drawer-clear-all-btn');
-  if (clearSavedBtn) {
-    clearSavedBtn.addEventListener('click', () => {
-      appState.savedSlugs = setSavedSlugs([]);
-      showToast('Daftar Pilihan dikosongkan.');
-      render();
-    });
-  }
+  document.getElementById('drawer-clear-all-btn')?.addEventListener('click', () => {
+    appState.savedSlugs = setSavedSlugs([]);
+    showToast('Daftar Pilihan dikosongkan.');
+    render();
+  });
 
   // Global Toggle Save buttons
   document.querySelectorAll('[data-toggle-save]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const slug = btn.getAttribute('data-toggle-save');
-      const app = APP_MAP.get(slug);
+      const app = getAppBySlug(slug);
       const res = toggleSavedSlug(slug);
       appState.savedSlugs = res.slugs;
       showToast(
@@ -335,9 +324,9 @@ function bindViewEvents(route) {
   document.querySelectorAll('[data-copy-obtainium]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const slug = btn.getAttribute('data-copy-obtainium');
-      const app = APP_MAP.get(slug);
+      const app = getAppBySlug(slug);
       if (!app) return;
-      await copyTextToClipboard(getRepoUrl(app.repo));
+      await copyTextToClipboard(getSourceUrl(app));
       showToast(`URL repository ${app.name} disalin untuk Obtainium.`);
     });
   });
@@ -357,37 +346,44 @@ function bindViewEvents(route) {
     if (searchInput) {
       searchInput.addEventListener('input', (e) => {
         appState.directory.query = e.target.value;
+        appState.directory.page = 1;
         render({ preserveSearchFocus: true });
       });
     }
 
-    const clearSearchBtn = document.getElementById('clear-search-btn');
-    if (clearSearchBtn) {
-      clearSearchBtn.addEventListener('click', () => {
-        appState.directory.query = '';
-        render();
-        document.getElementById('search-input')?.focus();
-      });
-    }
+    document.getElementById('clear-search-btn')?.addEventListener('click', () => {
+      appState.directory.query = '';
+      appState.directory.page = 1;
+      render();
+      document.getElementById('search-input')?.focus();
+    });
 
     document.querySelectorAll('[data-quick-intent]').forEach((btn) => {
       btn.addEventListener('click', () => {
         appState.directory.query = btn.getAttribute('data-quick-intent') || '';
+        appState.directory.page = 1;
         render();
       });
     });
 
-    const mobileFilterBtn = document.getElementById('mobile-filter-toggle-btn');
-    if (mobileFilterBtn) {
-      mobileFilterBtn.addEventListener('click', () => {
-        appState.directory.mobileFiltersOpen = !appState.directory.mobileFiltersOpen;
+    document.querySelectorAll('[data-scope]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        appState.directory.scope = btn.getAttribute('data-scope') || 'curated';
+        appState.directory.query = '';
+        appState.directory.page = 1;
         render();
       });
-    }
+    });
+
+    document.getElementById('mobile-filter-toggle-btn')?.addEventListener('click', () => {
+      appState.directory.mobileFiltersOpen = !appState.directory.mobileFiltersOpen;
+      render();
+    });
 
     document.querySelectorAll('[data-filter-status]').forEach((btn) => {
       btn.addEventListener('click', () => {
         appState.directory.status = btn.getAttribute('data-filter-status') || 'all';
+        appState.directory.page = 1;
         render();
       });
     });
@@ -399,13 +395,21 @@ function bindViewEvents(route) {
         if (chk.checked) current.add(key);
         else current.delete(key);
         appState.directory.channels = Array.from(current);
+        appState.directory.page = 1;
         render();
       });
+    });
+
+    document.getElementById('filter-clean-privacy')?.addEventListener('change', (e) => {
+      appState.directory.cleanPrivacyOnly = Boolean(e.target.checked);
+      appState.directory.page = 1;
+      render();
     });
 
     document.querySelectorAll('[data-filter-category]').forEach((btn) => {
       btn.addEventListener('click', () => {
         appState.directory.category = btn.getAttribute('data-filter-category') || 'all';
+        appState.directory.page = 1;
         render();
       });
     });
@@ -413,25 +417,22 @@ function bindViewEvents(route) {
     document.querySelectorAll('[data-filter-size]').forEach((btn) => {
       btn.addEventListener('click', () => {
         appState.directory.sizeBucket = btn.getAttribute('data-filter-size') || 'all';
+        appState.directory.page = 1;
         render();
       });
     });
 
-    const licenseSel = document.getElementById('filter-license-select');
-    if (licenseSel) {
-      licenseSel.addEventListener('change', (e) => {
-        appState.directory.license = e.target.value;
-        render();
-      });
-    }
+    document.getElementById('filter-license-select')?.addEventListener('change', (e) => {
+      appState.directory.license = e.target.value;
+      appState.directory.page = 1;
+      render();
+    });
 
-    const sortSel = document.getElementById('sort-select');
-    if (sortSel) {
-      sortSel.addEventListener('change', (e) => {
-        appState.directory.sort = e.target.value;
-        render();
-      });
-    }
+    document.getElementById('sort-select')?.addEventListener('change', (e) => {
+      appState.directory.sort = e.target.value;
+      appState.directory.page = 1;
+      render();
+    });
 
     document.getElementById('view-mode-ledger')?.addEventListener('click', () => {
       appState.directory.viewMode = 'ledger';
@@ -442,6 +443,15 @@ function bindViewEvents(route) {
       render();
     });
 
+    document.querySelectorAll('[data-page-target]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextPage = Number(btn.getAttribute('data-page-target')) || 1;
+        appState.directory.page = Math.max(1, nextPage);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        render();
+      });
+    });
+
     document.querySelectorAll('[data-remove-chip]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const key = btn.getAttribute('data-remove-chip');
@@ -450,10 +460,12 @@ function bindViewEvents(route) {
         else if (key === 'category') appState.directory.category = 'all';
         else if (key === 'sizeBucket') appState.directory.sizeBucket = 'all';
         else if (key === 'license') appState.directory.license = 'all';
+        else if (key === 'cleanPrivacyOnly') appState.directory.cleanPrivacyOnly = false;
         else if (key && key.startsWith('channel:')) {
           const ch = key.split(':')[1];
           appState.directory.channels = appState.directory.channels.filter((c) => c !== ch);
         }
+        appState.directory.page = 1;
         render();
       });
     });
@@ -541,20 +553,17 @@ function bindViewEvents(route) {
       });
     }
 
-    const toggleReportBtn = document.getElementById('toggle-report-form-btn');
-    if (toggleReportBtn) {
-      toggleReportBtn.addEventListener('click', () => {
-        appState.detail.reportOpen = !appState.detail.reportOpen;
-        render();
-      });
-    }
+    document.getElementById('toggle-report-form-btn')?.addEventListener('click', () => {
+      appState.detail.reportOpen = !appState.detail.reportOpen;
+      render();
+    });
 
     const reportForm = document.getElementById('issue-report-form');
     if (reportForm) {
       reportForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const slug = reportForm.getAttribute('data-report-slug');
-        const app = APP_MAP.get(slug);
+        const app = getAppBySlug(slug);
         const reason = document.getElementById('report-reason')?.value || 'Koreksi data';
         const notes = document.getElementById('report-notes')?.value || '';
         addIssueReportLog({
@@ -587,7 +596,7 @@ function bindViewEvents(route) {
       const colSlug = btn.getAttribute('data-export-collection');
       const col = CURATED_COLLECTIONS.find((c) => c.slug === colSlug);
       if (!col) return;
-      const items = col.appSlugs.map((s) => APP_MAP.get(s)).filter(Boolean);
+      const items = col.appSlugs.map((s) => getAppBySlug(s)).filter(Boolean);
       triggerJsonDownload(`obtainium-${col.slug}.json`, buildObtainiumBulkExport(items));
       showToast(`Mengunduh Obtainium JSON untuk "${col.title}".`);
     });
@@ -620,7 +629,7 @@ function bindViewEvents(route) {
     const runValidation = async () => {
       appState.submit.validating = true;
       render();
-      const result = await validateRepositorySubmission(appState.submit.repoInput, APPS);
+      const result = await validateRepositorySubmission(appState.submit.repoInput, getAllApps());
       appState.submit.validating = false;
       appState.submit.validation = result;
       if (result.ok && !appState.submit.summary && result.metadata?.description) {
@@ -712,6 +721,9 @@ window.addEventListener('hashchange', () => {
   render();
 });
 
-// Initialize
+// Initialize immediately with curated catalog, then hydrate live F-Droid/IzzyOnDroid indexes
 setThemePreference(appState.theme);
 render();
+hydrateCatalog(() => {
+  render({ preserveSearchFocus: true });
+});

@@ -2,20 +2,37 @@ export function getRepoUrl(repo) {
   return `https://github.com/${repo}`;
 }
 
-export function getReleasesUrl(repo) {
-  return `https://github.com/${repo}/releases`;
+export function getSourceUrl(appOrRepo) {
+  if (typeof appOrRepo === 'string') {
+    return appOrRepo.startsWith('http') ? appOrRepo : getRepoUrl(appOrRepo);
+  }
+  if (!appOrRepo) return 'https://github.com';
+  if (appOrRepo.sourceUrl) return appOrRepo.sourceUrl;
+  return getRepoUrl(appOrRepo.repo);
 }
 
-export function getObtainiumDeepLink(repo) {
-  return `obtainium://add/${getRepoUrl(repo)}`;
+export function getReleasesUrl(appOrRepo) {
+  if (typeof appOrRepo === 'string') {
+    return `https://github.com/${appOrRepo}/releases`;
+  }
+  if (!appOrRepo) return 'https://github.com';
+  if (appOrRepo.sourceUrl && !appOrRepo.sourceUrl.includes('github.com')) {
+    return appOrRepo.fdroidUrl || appOrRepo.izzyUrl || appOrRepo.sourceUrl;
+  }
+  return `https://github.com/${appOrRepo.repo}/releases`;
+}
+
+export function getObtainiumDeepLink(appOrRepo) {
+  return `obtainium://add/${getSourceUrl(appOrRepo)}`;
 }
 
 export function buildObtainiumAppObject(app) {
+  const sourceUrl = getSourceUrl(app);
   const [author = '', idName = app.slug] = String(app.repo || '').split('/');
-  const packageId = `foss.tracker.${app.slug.replace(/[^a-z0-9]/gi, '.')}`;
+  const packageId = app.packageId || `foss.tracker.${app.slug.replace(/[^a-z0-9]/gi, '.')}`;
   return {
     id: packageId,
-    url: getRepoUrl(app.repo),
+    url: sourceUrl,
     author: author || idName,
     name: app.name,
     preferredApkIndex: 0,
@@ -58,7 +75,7 @@ export function buildMarkdownList(apps, title = 'Daftar Aplikasi FOSS Tracker') 
     const alts = (app.alternatives || []).slice(0, 2).join(', ');
     const altSuffix = alts ? ` *(Alternatif: ${alts})*` : '';
     lines.push(
-      `- **${app.name}** (\`${app.latestVersion}\`, ~${app.apkSizeMb} MB, ${app.license}) — ${app.tagline}${altSuffix}  \n  Sumber: ${getRepoUrl(app.repo)}`
+      `- **${app.name}** (\`${app.latestVersion}\`, ~${app.apkSizeMb} MB, ${app.license}) — ${app.tagline}${altSuffix}  \n  Sumber: ${getSourceUrl(app)}`
     );
   }
   lines.push('');
@@ -67,5 +84,5 @@ export function buildMarkdownList(apps, title = 'Daftar Aplikasi FOSS Tracker') 
 }
 
 export function buildPlainUrlList(apps) {
-  return apps.map((app) => getRepoUrl(app.repo)).join('\n');
+  return apps.map((app) => getSourceUrl(app)).join('\n');
 }

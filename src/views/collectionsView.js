@@ -1,14 +1,12 @@
-import { APPS } from '../data/apps.js';
 import { CURATED_COLLECTIONS } from '../data/collections.js';
+import { getAppBySlug, getReferenceDate } from '../lib/catalog.js';
 import { escapeHtml } from '../lib/dom.js';
 import { formatRelativeDate, getStatusMeta } from '../lib/health.js';
 import { renderAppEmblem } from '../components/appIcons.js';
 import { icon } from '../components/icons.js';
 
-const APP_MAP = new Map(APPS.map((a) => [a.slug, a]));
-
 function resolveCollectionApps(col) {
-  return (col.appSlugs || []).map((slug) => APP_MAP.get(slug)).filter(Boolean);
+  return (col.appSlugs || []).map((slug) => getAppBySlug(slug)).filter(Boolean);
 }
 
 export function renderCollectionsIndexView() {
@@ -97,6 +95,7 @@ export function renderCollectionDetailView(slug, savedSlugs) {
   }
 
   const items = resolveCollectionApps(col);
+  const refDate = getReferenceDate();
   const totalSize = items.reduce((sum, a) => sum + (Number(a.apkSizeMb) || 0), 0);
   const savedSet = new Set(savedSlugs);
 
@@ -165,7 +164,7 @@ export function renderCollectionDetailView(slug, savedSlugs) {
                     <td>
                       <span class="status-badge status-${st.tone}">${escapeHtml(st.shortLabel)}</span>
                       <div class="mono" style="font-size:11.5px;color:var(--ink-muted);margin-top:4px;">
-                        ${escapeHtml(app.latestVersion)} · ${escapeHtml(formatRelativeDate(app.latestReleaseDate))}
+                        ${escapeHtml(app.latestVersion)} · ${escapeHtml(formatRelativeDate(app.latestReleaseDate, refDate))}
                       </div>
                     </td>
                     <td class="mono">${app.apkSizeMb} MB</td>
