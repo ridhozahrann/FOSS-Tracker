@@ -154,7 +154,7 @@ export function renderCollectionDetailView(slug, savedSlugs) {
                   <tr>
                     <td>
                       <div style="display:flex;align-items:center;gap:10px;">
-                        ${renderAppEmblem(app.slug, app.name)}
+                        ${renderAppEmblem(app)}
                         <div>
                           <a href="#/app/${escapeHtml(app.slug)}" class="app-name-link" style="font-size:14.5px;">${escapeHtml(app.name)}</a>
                           <div style="font-size:12.5px;color:var(--ink-secondary);max-width:340px;">${escapeHtml(app.tagline)}</div>

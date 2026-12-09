@@ -51,7 +51,7 @@ export function renderSavedDrawer(savedApps, isOpen) {
                       return `
                         <div class="saved-item">
                           <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-                            ${renderAppEmblem(app.slug, app.name)}
+                            ${renderAppEmblem(app)}
                             <div style="min-width:0;">
                               <a href="#/app/${escapeHtml(app.slug)}" class="app-name-link" style="font-size:14.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
                                 ${escapeHtml(app.name)}

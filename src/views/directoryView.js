@@ -43,48 +43,48 @@ function renderStatusBadge(status) {
   `;
 }
 
+function buildQuietMetaItems(app) {
+  const parts = [];
+  const alts = (app.alternatives || []).slice(0, 2);
+  if (alts.length > 0) parts.push(`Pengganti ${alts.join(', ')}`);
+  parts.push(app.apkDirect ? 'APK Langsung' : 'Via F-Droid');
+  if (app.fdroidUrl && app.apkDirect) parts.push('F-Droid');
+  if (app.izzyUrl) parts.push('IzzyOnDroid');
+  parts.push(app.license);
+  return parts;
+}
+
 function renderLedgerRow(app, savedSet) {
   const isSaved = savedSet.has(app.slug);
   const successor = app.successorSlug ? APP_MAP.get(app.successorSlug) : null;
-  const alts = (app.alternatives || []).slice(0, 2).join(', ');
   const isMutedSpark = app.status === 'arsip';
+  const metaParts = buildQuietMetaItems(app);
+  const catLabel = CATEGORY_MAP.get(app.category) || app.category;
+  const shortMomentum = String(app.recentMomentum || '').replace(' / 90h', '');
 
   return `
     <article class="ledger-row ${app.status === 'arsip' ? 'is-archived' : ''}" data-app-slug="${escapeHtml(app.slug)}">
       <div class="ledger-main">
-        ${renderAppEmblem(app.slug, app.name)}
+        ${renderAppEmblem(app)}
         <div style="min-width:0;flex:1;">
           <div class="ledger-title-line">
             <a href="#/app/${escapeHtml(app.slug)}" class="app-name-link">${escapeHtml(app.name)}</a>
-            <span class="repo-slug">${escapeHtml(app.repo)}</span>
             ${renderStatusBadge(app.status)}
-          </div>
-          <p class="app-tagline">${escapeHtml(app.tagline)}</p>
-          <div class="ledger-tags">
             ${
               app.matchReason
                 ? `<span class="tag tag-match">${escapeHtml(app.matchReason.label)}</span>`
                 : ''
             }
-            ${
-              alts
-                ? `<span class="tag">Menggantikan: ${escapeHtml(alts)}</span>`
-                : ''
-            }
-            ${
-              app.apkDirect
-                ? `<span class="tag tag-apk">APK Langsung</span>`
-                : `<span class="tag">Via F-Droid / Situs</span>`
-            }
-            ${app.fdroidUrl ? `<span class="tag tag-fdroid">F-Droid</span>` : ''}
-            ${app.izzyUrl ? `<span class="tag">IzzyOnDroid</span>` : ''}
-            <span class="tag mono">${escapeHtml(app.license)}</span>
+          </div>
+          <p class="app-tagline">${escapeHtml(app.tagline)}</p>
+          <div class="ledger-meta-line">
+            ${metaParts.map((p) => `<span>${escapeHtml(p)}</span>`).join('<span class="meta-sep" aria-hidden="true">·</span>')}
           </div>
           ${
             app.status === 'arsip' && successor
               ? `
                 <div class="archived-inline-note">
-                  Proyek tidak lagi dirawat. Penerus aktif yang disarankan:
+                  Proyek diarsipkan · Penerus aktif:
                   <a href="#/app/${escapeHtml(successor.slug)}">${escapeHtml(successor.name)}</a>
                 </div>
               `
@@ -93,54 +93,35 @@ function renderLedgerRow(app, savedSet) {
         </div>
       </div>
 
-      <div class="ledger-health">
-        <div class="health-kv">
-          <span class="health-k">Rilis terbaru</span>
-          <span class="health-v">${escapeHtml(app.latestVersion)} · ${escapeHtml(formatRelativeDate(app.latestReleaseDate))}</span>
-        </div>
-        <div class="health-kv">
-          <span class="health-k">Ukuran APK</span>
-          <span class="health-v">${app.apkSizeMb} MB</span>
-        </div>
-        <div class="health-kv">
-          <span class="health-k">Ritme proyek</span>
-          <span class="health-v" style="display:inline-flex;align-items:center;gap:7px;">
-            <span>${escapeHtml(app.recentMomentum)}</span>
-            ${renderSparkline(app.activitySeries, isMutedSpark)}
-          </span>
-        </div>
-        <div class="health-kv">
-          <span class="health-k">Kategori</span>
-          <span class="health-v" style="font-family:var(--font-sans);">${escapeHtml(CATEGORY_MAP.get(app.category) || app.category)}</span>
-        </div>
+      <div class="ledger-release-col">
+        <div class="mono ledger-primary-val">${escapeHtml(app.latestVersion)} · ${escapeHtml(formatRelativeDate(app.latestReleaseDate))}</div>
+        <div class="ledger-secondary-val">${app.apkSizeMb} MB · ${escapeHtml(catLabel)}</div>
+      </div>
+
+      <div class="ledger-rhythm-col">
+        ${renderSparkline(app.activitySeries, isMutedSpark)}
+        <span class="mono ledger-rhythm-val">${escapeHtml(shortMomentum)}</span>
       </div>
 
       <div class="ledger-actions">
-        <a href="#/app/${escapeHtml(app.slug)}" class="btn btn-sm btn-primary">
-          <span>Lihat Detail</span>
-          ${icon('arrowRight', 13)}
-        </a>
-        <div style="display:flex;gap:6px;">
-          <button
-            type="button"
-            class="btn btn-sm"
-            style="flex:1;"
-            data-copy-obtainium="${escapeHtml(app.slug)}"
-            title="Salin URL repository untuk Obtainium"
-          >
-            ${icon('copy', 13)}
-            <span>Obtainium</span>
-          </button>
-          <button
-            type="button"
-            class="btn btn-sm btn-icon ${isSaved ? 'btn-primary' : ''}"
-            data-toggle-save="${escapeHtml(app.slug)}"
-            aria-label="${isSaved ? 'Hapus dari Daftar Pilihan' : 'Simpan ke Daftar Pilihan'}"
-            title="${isSaved ? 'Tersimpan' : 'Simpan'}"
-          >
-            ${isSaved ? icon('bookmarkFilled', 14) : icon('bookmark', 14)}
-          </button>
-        </div>
+        <button
+          type="button"
+          class="btn btn-sm btn-icon btn-quiet"
+          data-copy-obtainium="${escapeHtml(app.slug)}"
+          aria-label="Salin URL ${escapeHtml(app.name)} untuk Obtainium"
+          title="Salin URL untuk Obtainium"
+        >
+          ${icon('copy', 14)}
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-icon ${isSaved ? 'btn-primary' : 'btn-quiet'}"
+          data-toggle-save="${escapeHtml(app.slug)}"
+          aria-label="${isSaved ? 'Hapus dari Daftar Pilihan' : 'Simpan ke Daftar Pilihan'}"
+          title="${isSaved ? 'Tersimpan di Daftar Pilihan' : 'Simpan ke Daftar Pilihan'}"
+        >
+          ${isSaved ? icon('bookmarkFilled', 14) : icon('bookmark', 14)}
+        </button>
       </div>
     </article>
   `;
@@ -149,13 +130,13 @@ function renderLedgerRow(app, savedSet) {
 function renderGridCard(app, savedSet) {
   const isSaved = savedSet.has(app.slug);
   const successor = app.successorSlug ? APP_MAP.get(app.successorSlug) : null;
-  const alts = (app.alternatives || []).slice(0, 2).join(', ');
+  const metaParts = buildQuietMetaItems(app);
 
   return `
     <article class="catalog-card ${app.status === 'arsip' ? 'is-archived' : ''}" data-app-slug="${escapeHtml(app.slug)}">
       <div>
         <div class="catalog-card-head">
-          ${renderAppEmblem(app.slug, app.name)}
+          ${renderAppEmblem(app)}
           <div style="min-width:0;flex:1;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
               <a href="#/app/${escapeHtml(app.slug)}" class="app-name-link">${escapeHtml(app.name)}</a>
@@ -165,54 +146,39 @@ function renderGridCard(app, savedSet) {
           </div>
         </div>
         <p class="app-tagline" style="margin-top:10px;">${escapeHtml(app.tagline)}</p>
-        <div class="ledger-tags">
-          ${app.matchReason ? `<span class="tag tag-match">${escapeHtml(app.matchReason.label)}</span>` : ''}
-          ${alts ? `<span class="tag">Pengganti ${escapeHtml(alts)}</span>` : ''}
-          ${app.apkDirect ? `<span class="tag tag-apk">APK Langsung</span>` : `<span class="tag tag-fdroid">Via F-Droid</span>`}
+        ${
+          app.matchReason
+            ? `<div style="margin-bottom:6px;"><span class="tag tag-match">${escapeHtml(app.matchReason.label)}</span></div>`
+            : ''
+        }
+        <div class="ledger-meta-line">
+          ${metaParts.map((p) => `<span>${escapeHtml(p)}</span>`).join('<span class="meta-sep" aria-hidden="true">·</span>')}
         </div>
         ${
           app.status === 'arsip' && successor
             ? `
               <div class="archived-inline-note">
-                Diarsipkan. Penerus: <a href="#/app/${escapeHtml(successor.slug)}">${escapeHtml(successor.name)}</a>
+                Diarsipkan · Penerus: <a href="#/app/${escapeHtml(successor.slug)}">${escapeHtml(successor.name)}</a>
               </div>
             `
             : ''
         }
       </div>
 
-      <div>
-        <div class="catalog-card-meta" style="margin-bottom:12px;">
-          <div>
-            <span class="meta-cell-k">Rilis</span>
-            <span class="meta-cell-v">${escapeHtml(formatRelativeDate(app.latestReleaseDate))}</span>
-          </div>
-          <div>
-            <span class="meta-cell-k">Ukuran APK</span>
-            <span class="meta-cell-v">${app.apkSizeMb} MB</span>
-          </div>
-          <div>
-            <span class="meta-cell-k">Lisensi</span>
-            <span class="meta-cell-v">${escapeHtml(app.license)}</span>
-          </div>
+      <div class="catalog-card-foot">
+        <div class="mono" style="font-size:12px;color:var(--ink-secondary);">
+          ${escapeHtml(app.latestVersion)} · ${escapeHtml(formatRelativeDate(app.latestReleaseDate))} · ${app.apkSizeMb} MB
         </div>
-
-        <div class="catalog-card-foot">
-          <a href="#/app/${escapeHtml(app.slug)}" class="btn btn-sm btn-primary">Detail &amp; Unduh</a>
-          <div style="display:flex;gap:6px;">
-            <button type="button" class="btn btn-sm" data-copy-obtainium="${escapeHtml(app.slug)}">
-              ${icon('copy', 13)}
-              <span>Obtainium</span>
-            </button>
-            <button
-              type="button"
-              class="btn btn-sm btn-icon ${isSaved ? 'btn-primary' : ''}"
-              data-toggle-save="${escapeHtml(app.slug)}"
-              aria-label="${isSaved ? 'Hapus dari Daftar Pilihan' : 'Simpan ke Daftar Pilihan'}"
-            >
-              ${isSaved ? icon('bookmarkFilled', 14) : icon('bookmark', 14)}
-            </button>
-          </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <a href="#/app/${escapeHtml(app.slug)}" class="btn btn-sm">Detail</a>
+          <button
+            type="button"
+            class="btn btn-sm btn-icon ${isSaved ? 'btn-primary' : 'btn-quiet'}"
+            data-toggle-save="${escapeHtml(app.slug)}"
+            aria-label="${isSaved ? 'Hapus dari Daftar Pilihan' : 'Simpan ke Daftar Pilihan'}"
+          >
+            ${isSaved ? icon('bookmarkFilled', 14) : icon('bookmark', 14)}
+          </button>
         </div>
       </div>
     </article>
@@ -223,15 +189,15 @@ function buildActiveFilterChips(state) {
   const chips = [];
   if (state.query) chips.push({ key: 'query', label: `Cari: "${state.query}"` });
   if (state.status !== 'all') chips.push({ key: 'status', label: `Status: ${getStatusMeta(state.status).shortLabel}` });
-  if (state.channels.includes('apkDirect')) chips.push({ key: 'channel:apkDirect', label: 'Tersedia APK Langsung' });
-  if (state.channels.includes('fdroid')) chips.push({ key: 'channel:fdroid', label: 'Ada di F-Droid' });
-  if (state.channels.includes('izzy')) chips.push({ key: 'channel:izzy', label: 'Ada di IzzyOnDroid' });
-  if (state.category !== 'all') chips.push({ key: 'category', label: `Kategori: ${CATEGORY_MAP.get(state.category) || state.category}` });
+  if (state.channels.includes('apkDirect')) chips.push({ key: 'channel:apkDirect', label: 'APK Langsung' });
+  if (state.channels.includes('fdroid')) chips.push({ key: 'channel:fdroid', label: 'F-Droid' });
+  if (state.channels.includes('izzy')) chips.push({ key: 'channel:izzy', label: 'IzzyOnDroid' });
+  if (state.category !== 'all') chips.push({ key: 'category', label: CATEGORY_MAP.get(state.category) || state.category });
   if (state.sizeBucket !== 'all') {
-    const sizeLabels = { lt10: 'Ukuran < 10 MB', '10to30': 'Ukuran 10–30 MB', gt30: 'Ukuran > 30 MB' };
+    const sizeLabels = { lt10: '< 10 MB', '10to30': '10–30 MB', gt30: '> 30 MB' };
     chips.push({ key: 'sizeBucket', label: sizeLabels[state.sizeBucket] });
   }
-  if (state.license !== 'all') chips.push({ key: 'license', label: `Lisensi: ${state.license}` });
+  if (state.license !== 'all') chips.push({ key: 'license', label: state.license });
   return chips;
 }
 
@@ -249,33 +215,30 @@ export function renderDirectoryView(state, savedSlugs) {
           <div>
             <h1 id="directory-heading" class="page-title">Direktori Aplikasi Android Open-Source</h1>
             <p class="page-subtitle">
-              Temukan pengganti aplikasi harian yang bebas iklan, jelas ketersediaan file <code>.apk</code>-nya, dan masih aktif dirawat—bukan sekadar daftar bias <em>GitHub Stars</em>.
+              Alternatif harian bebas iklan dengan status pemeliharaan dan ketersediaan rilis <code>.apk</code> yang transparan.
             </p>
           </div>
-          <div class="colophon-stats" aria-label="Ringkasan status katalog">
-            <div class="colophon-line">
-              <span><strong>${stats.total}</strong> aplikasi</span>
-              <span aria-hidden="true">·</span>
-              <span style="color:var(--status-active-fg);"><strong>${stats.aktif}</strong> aktif</span>
-              <span aria-hidden="true">·</span>
-              <span style="color:var(--status-slow-fg);"><strong>${stats.jarang}</strong> jarang</span>
-              <span aria-hidden="true">·</span>
-              <span style="color:var(--status-archived-fg);"><strong>${stats.arsip}</strong> arsip</span>
-            </div>
-            <div class="colophon-caption">
-              ${stats.apkDirect} dengan APK langsung · Snapshot kurasi ${escapeHtml(formatIsoDateId(CATALOG_SNAPSHOT_DATE))}
-            </div>
+          <div class="colophon-inline mono" aria-label="Ringkasan status katalog" title="Snapshot kurasi ${escapeHtml(formatIsoDateId(CATALOG_SNAPSHOT_DATE))}">
+            <span><strong>${stats.total}</strong> aplikasi</span>
+            <span aria-hidden="true">·</span>
+            <span style="color:var(--status-active-fg);"><strong>${stats.aktif}</strong> aktif</span>
+            <span aria-hidden="true">·</span>
+            <span style="color:var(--status-slow-fg);"><strong>${stats.jarang}</strong> jarang</span>
+            <span aria-hidden="true">·</span>
+            <span style="color:var(--status-archived-fg);"><strong>${stats.arsip}</strong> arsip</span>
+            <span aria-hidden="true">·</span>
+            <span>${stats.apkDirect} APK langsung</span>
           </div>
         </div>
 
         <div class="search-tray">
-          <span class="search-tray-icon">${icon('search', 18)}</span>
+          <span class="search-tray-icon">${icon('search', 17)}</span>
           <input
             id="search-input"
             class="search-input"
             type="search"
             value="${escapeHtml(state.query)}"
-            placeholder="Cari nama aplikasi, fungsi ('kompres pdf', 'catatan offline'), atau pengganti ('pengganti YouTube', 'CamScanner')..."
+            placeholder="Cari nama aplikasi, fungsi ('kompres pdf', 'catatan offline'), atau pengganti ('pengganti YouTube')..."
             aria-label="Cari aplikasi Android open-source berdasarkan nama, fungsi, atau alternatif"
             autocomplete="off"
           />
@@ -287,7 +250,7 @@ export function renderDirectoryView(state, savedSlugs) {
         </div>
 
         <div class="intent-row">
-          <span class="intent-label">Contoh pencarian cepat:</span>
+          <span class="intent-label">Coba:</span>
           ${QUICK_INTENTS.map(
             (q) =>
               `<button type="button" class="intent-chip" data-quick-intent="${escapeHtml(q)}">${escapeHtml(q)}</button>`
@@ -295,28 +258,10 @@ export function renderDirectoryView(state, savedSlugs) {
         </div>
       </section>
 
-      <div class="mobile-filter-bar">
-        <button
-          type="button"
-          class="btn btn-sm"
-          id="mobile-filter-toggle-btn"
-          aria-expanded="${state.mobileFiltersOpen ? 'true' : 'false'}"
-          aria-controls="filter-sidebar"
-        >
-          ${icon('filter', 15)}
-          <span>Filter Direktori ${activeChips.length ? `(${activeChips.length})` : ''}</span>
-        </button>
-        ${
-          activeChips.length
-            ? `<button type="button" class="btn btn-sm btn-quiet" data-reset-filters>Reset Filter</button>`
-            : ''
-        }
-      </div>
-
       <div class="directory-layout">
         <aside id="filter-sidebar" class="filter-sidebar ${state.mobileFiltersOpen ? 'is-open' : ''}" aria-label="Penyaring Katalog">
           <div class="filter-sidebar-header">
-            <h2 class="filter-sidebar-title">Penyaring Praktis</h2>
+            <h2 class="filter-sidebar-title">Penyaring</h2>
             ${
               activeChips.length
                 ? `<button type="button" class="btn btn-sm btn-quiet" data-reset-filters style="padding:3px 7px;">Reset</button>`
@@ -351,23 +296,23 @@ export function renderDirectoryView(state, savedSlugs) {
             <h3 class="filter-group-title">Ketersediaan Rilis</h3>
             <label class="filter-check">
               <input type="checkbox" data-filter-channel="apkDirect" ${state.channels.includes('apkDirect') ? 'checked' : ''} />
-              <span>Tersedia APK Langsung</span>
+              <span>APK Langsung</span>
               <span class="filter-count">${counts.channels.apkDirect}</span>
             </label>
             <label class="filter-check">
               <input type="checkbox" data-filter-channel="fdroid" ${state.channels.includes('fdroid') ? 'checked' : ''} />
-              <span>Tersedia di F-Droid</span>
+              <span>F-Droid</span>
               <span class="filter-count">${counts.channels.fdroid}</span>
             </label>
             <label class="filter-check">
               <input type="checkbox" data-filter-channel="izzy" ${state.channels.includes('izzy') ? 'checked' : ''} />
-              <span>Tersedia di IzzyOnDroid</span>
+              <span>IzzyOnDroid</span>
               <span class="filter-count">${counts.channels.izzy}</span>
             </label>
           </div>
 
           <div class="filter-group">
-            <h3 class="filter-group-title">Kategori Kebutuhan</h3>
+            <h3 class="filter-group-title">Kategori</h3>
             <button
               type="button"
               class="filter-option ${state.category === 'all' ? 'is-active' : ''}"
@@ -391,7 +336,7 @@ export function renderDirectoryView(state, savedSlugs) {
           </div>
 
           <div class="filter-group">
-            <h3 class="filter-group-title">Perkiraan Ukuran APK</h3>
+            <h3 class="filter-group-title">Ukuran APK</h3>
             ${[
               { id: 'all', label: 'Semua Ukuran', count: counts.sizes.all },
               { id: 'lt10', label: 'Ringan (< 10 MB)', count: counts.sizes.lt10 },
@@ -414,7 +359,7 @@ export function renderDirectoryView(state, savedSlugs) {
           </div>
 
           <div class="filter-group">
-            <label for="filter-license-select" class="filter-group-title" style="display:block;">Lisensi Open-Source</label>
+            <label for="filter-license-select" class="filter-group-title" style="display:block;">Lisensi</label>
             <select id="filter-license-select" class="filter-select">
               <option value="all" ${state.license === 'all' ? 'selected' : ''}>Semua Lisensi (${counts.licenses.all})</option>
               ${LICENSE_OPTIONS.map(
@@ -429,21 +374,30 @@ export function renderDirectoryView(state, savedSlugs) {
           <div class="results-toolbar">
             <div class="results-summary">
               <div class="results-count" id="results-count-label">
-                Menampilkan <strong>${results.length}</strong> dari ${APPS.length} aplikasi
-              </div>
-              <div class="bias-note">
-                Urutan bawaan memprioritaskan status aktif &amp; kesiapan APK, bukan bias GitHub Stars lama.
+                <strong>${results.length}</strong> aplikasi
+                <span class="bias-hint" title="Urutan bawaan memprioritaskan proyek aktif &amp; siap pasang di atas repo populer yang sudah usang.">· Diurutkan menurut kesehatan proyek</span>
               </div>
             </div>
 
             <div class="toolbar-controls">
+              <button
+                type="button"
+                class="btn btn-sm mobile-filter-inline-btn"
+                id="mobile-filter-toggle-btn"
+                aria-expanded="${state.mobileFiltersOpen ? 'true' : 'false'}"
+                aria-controls="filter-sidebar"
+              >
+                ${icon('filter', 14)}
+                <span>Filter${activeChips.length ? ` (${activeChips.length})` : ''}</span>
+              </button>
+
               <label for="sort-select" class="sr-only">Urutkan aplikasi</label>
               <select id="sort-select" class="sort-select">
-                <option value="health" ${state.sort === 'health' ? 'selected' : ''}>Urutkan: Kesehatan Proyek</option>
-                <option value="newest" ${state.sort === 'newest' ? 'selected' : ''}>Urutkan: Rilis Terbaru</option>
-                <option value="smallest" ${state.sort === 'smallest' ? 'selected' : ''}>Urutkan: Ukuran APK Terkecil</option>
-                <option value="momentum" ${state.sort === 'momentum' ? 'selected' : ''}>Urutkan: Momentum Komunitas</option>
-                <option value="name" ${state.sort === 'name' ? 'selected' : ''}>Urutkan: Nama (A–Z)</option>
+                <option value="health" ${state.sort === 'health' ? 'selected' : ''}>Urut: Kesehatan</option>
+                <option value="newest" ${state.sort === 'newest' ? 'selected' : ''}>Urut: Rilis Terbaru</option>
+                <option value="smallest" ${state.sort === 'smallest' ? 'selected' : ''}>Urut: Ukuran Terkecil</option>
+                <option value="momentum" ${state.sort === 'momentum' ? 'selected' : ''}>Urut: Momentum</option>
+                <option value="name" ${state.sort === 'name' ? 'selected' : ''}>Urut: Nama (A–Z)</option>
               </select>
 
               <div class="segmented" role="group" aria-label="Mode tampilan daftar">
@@ -452,18 +406,20 @@ export function renderDirectoryView(state, savedSlugs) {
                   id="view-mode-ledger"
                   class="segmented-btn ${state.viewMode === 'ledger' ? 'is-active' : ''}"
                   aria-pressed="${state.viewMode === 'ledger'}"
+                  title="Tampilan Indeks"
                 >
                   ${icon('list', 14)}
-                  <span>Indeks</span>
+                  <span class="seg-label">Indeks</span>
                 </button>
                 <button
                   type="button"
                   id="view-mode-grid"
                   class="segmented-btn ${state.viewMode === 'grid' ? 'is-active' : ''}"
                   aria-pressed="${state.viewMode === 'grid'}"
+                  title="Tampilan Katalog"
                 >
                   ${icon('grid', 14)}
-                  <span>Katalog</span>
+                  <span class="seg-label">Katalog</span>
                 </button>
               </div>
             </div>
@@ -483,7 +439,7 @@ export function renderDirectoryView(state, savedSlugs) {
                       `
                     )
                     .join('')}
-                  <button type="button" class="btn btn-sm btn-quiet" data-reset-filters>Hapus semua filter</button>
+                  <button type="button" class="btn btn-sm btn-quiet" data-reset-filters>Reset</button>
                 </div>
               `
               : ''
@@ -502,19 +458,29 @@ export function renderDirectoryView(state, savedSlugs) {
               `
               : state.viewMode === 'grid'
                 ? `<div class="catalog-grid">${results.map((app) => renderGridCard(app, savedSet)).join('')}</div>`
-                : `<div class="ledger-list">${results.map((app) => renderLedgerRow(app, savedSet)).join('')}</div>`
+                : `
+                  <div class="ledger-list">
+                    <div class="ledger-head-row" aria-hidden="true">
+                      <span>Aplikasi</span>
+                      <span>Rilis &amp; Ukuran</span>
+                      <span>Ritme</span>
+                      <span style="text-align:right;">Aksi</span>
+                    </div>
+                    ${results.map((app) => renderLedgerRow(app, savedSet)).join('')}
+                  </div>
+                `
           }
 
           <div class="teaser-strip">
             <div>
-              <strong style="display:block;font-size:15px;">Siapkan HP baru atau cari daftar rekomendasi tematik?</strong>
-              <span style="font-size:13.5px;color:var(--ink-secondary);">
-                Tersedia ${CURATED_COLLECTIONS.length} koleksi kurasi siap pakai lengkap dengan perbandingan ukuran APK dan ekspor massal Obtainium.
+              <strong style="display:block;font-size:14.5px;">Siapkan HP baru atau cari daftar tematik?</strong>
+              <span style="font-size:13px;color:var(--ink-secondary);">
+                Jelajahi ${CURATED_COLLECTIONS.length} koleksi kurasi siap pakai atau ajukan repository baru.
               </span>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <a href="#/koleksi" class="btn btn-sm btn-primary">Buka Koleksi Kurasi</a>
-              <a href="#/ajukan" class="btn btn-sm">Ajukan Repository</a>
+              <a href="#/koleksi" class="btn btn-sm">Koleksi Kurasi</a>
+              <a href="#/ajukan" class="btn btn-sm">Ajukan Repo</a>
             </div>
           </div>
         </section>

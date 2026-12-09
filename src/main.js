@@ -57,7 +57,7 @@ const appState = {
   },
   detail: {
     slug: null,
-    previewTab: 0,
+    lightboxUrl: null,
     obtainiumMode: 'url',
     reportOpen: false,
     liveLoading: false,
@@ -158,7 +158,7 @@ function render({ preserveSearchFocus = false } = {}) {
 
   if (route.name === 'detail' && appState.detail.slug !== route.params.slug) {
     appState.detail.slug = route.params.slug;
-    appState.detail.previewTab = 0;
+    appState.detail.lightboxUrl = null;
     appState.detail.reportOpen = false;
     appState.detail.liveLoading = false;
     appState.detail.liveError = null;
@@ -468,12 +468,27 @@ function bindViewEvents(route) {
 
   // Detail view events
   if (route.name === 'detail') {
-    document.querySelectorAll('[data-preview-tab]').forEach((btn) => {
+    document.querySelectorAll('[data-open-lightbox]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        appState.detail.previewTab = Number(btn.getAttribute('data-preview-tab')) || 0;
+        appState.detail.lightboxUrl = btn.getAttribute('data-open-lightbox') || null;
         render();
       });
     });
+
+    document.getElementById('close-lightbox-btn')?.addEventListener('click', () => {
+      appState.detail.lightboxUrl = null;
+      render();
+    });
+
+    const lightboxBackdrop = document.getElementById('screenshot-lightbox');
+    if (lightboxBackdrop) {
+      lightboxBackdrop.addEventListener('click', (e) => {
+        if (e.target === lightboxBackdrop) {
+          appState.detail.lightboxUrl = null;
+          render();
+        }
+      });
+    }
 
     document.querySelectorAll('[data-obtainium-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -659,12 +674,19 @@ function bindViewEvents(route) {
   }
 }
 
-// Global keyboard shortcuts ('/' to focus search, Escape to close drawer)
+// Global keyboard shortcuts ('/' to focus search, Escape to close drawer/lightbox)
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && appState.drawerOpen) {
-    appState.drawerOpen = false;
-    render();
-    return;
+  if (e.key === 'Escape') {
+    if (appState.detail.lightboxUrl) {
+      appState.detail.lightboxUrl = null;
+      render();
+      return;
+    }
+    if (appState.drawerOpen) {
+      appState.drawerOpen = false;
+      render();
+      return;
+    }
   }
 
   if (
@@ -685,6 +707,7 @@ document.addEventListener('keydown', (e) => {
 
 window.addEventListener('hashchange', () => {
   appState.drawerOpen = false;
+  appState.detail.lightboxUrl = null;
   window.scrollTo({ top: 0, behavior: 'instant' });
   render();
 });

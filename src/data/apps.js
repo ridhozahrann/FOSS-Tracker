@@ -76,8 +76,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'media',
-    previewTabs: ['Beranda & Feed', 'Pemutar Latar', 'Antrean Unduh'],
+    iconUrl: 'https://raw.githubusercontent.com/TeamNewPipe/NewPipe/dev/fastlane/metadata/android/en-US/images/icon.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/TeamNewPipe/NewPipe/dev/fastlane/metadata/android/en-US/images/phoneScreenshots/00.png',
+      'https://raw.githubusercontent.com/TeamNewPipe/NewPipe/dev/fastlane/metadata/android/en-US/images/phoneScreenshots/01.png',
+      'https://raw.githubusercontent.com/TeamNewPipe/NewPipe/dev/fastlane/metadata/android/en-US/images/phoneScreenshots/02.png',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -142,8 +146,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'media',
-    previewTabs: ['Tempel Tautan', 'Pilih Format', 'Riwayat Unduhan'],
+    iconUrl: 'https://raw.githubusercontent.com/JunkFood02/Seal/main/fastlane/metadata/android/en-US/images/icon.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/JunkFood02/Seal/main/fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg',
+      'https://raw.githubusercontent.com/JunkFood02/Seal/main/fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg',
+      'https://raw.githubusercontent.com/JunkFood02/Seal/main/fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -208,8 +216,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'updater',
-    previewTabs: ['Daftar Terpantau', 'Tambah Sumber', 'Ekspor JSON'],
+    iconUrl: 'https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/icon-512x512.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/screenshots/1.apps.png',
+      'https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/screenshots/2.dark_theme.png',
+      'https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/screenshots/3.material_you.png',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -273,8 +285,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'transfer',
-    previewTabs: ['Kirim Berkas', 'Terima', 'Perangkat Terdekat'],
+    iconUrl: 'https://raw.githubusercontent.com/localsend/localsend/main/fastlane/metadata/android/en-US/images/icon.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/localsend/localsend/main/fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg',
+      'https://raw.githubusercontent.com/localsend/localsend/main/fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg',
+      'https://raw.githubusercontent.com/localsend/localsend/main/fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -338,8 +354,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'vault',
-    previewTabs: ['Brankas 2FA', 'Cadangan Terenkripsi', 'Impor Token'],
+    iconUrl: 'https://raw.githubusercontent.com/beemdevelopment/Aegis/master/metadata/en-US/images/icon.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/beemdevelopment/Aegis/master/metadata/en-US/images/phoneScreenshots/screenshot1.png',
+      'https://raw.githubusercontent.com/beemdevelopment/Aegis/master/metadata/en-US/images/phoneScreenshots/screenshot2.png',
+      'https://raw.githubusercontent.com/beemdevelopment/Aegis/master/metadata/en-US/images/phoneScreenshots/screenshot3.png',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -403,8 +423,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'media',
-    previewTabs: ['Album Lokal', 'Editor Foto', 'Folder Terkunci'],
+    iconUrl: 'https://raw.githubusercontent.com/FossifyOrg/Gallery/main/fastlane/metadata/android/en-US/images/icon.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/FossifyOrg/Gallery/main/fastlane/metadata/android/en-US/images/phoneScreenshots/1_en-US.png',
+      'https://raw.githubusercontent.com/FossifyOrg/Gallery/main/fastlane/metadata/android/en-US/images/phoneScreenshots/2_en-US.png',
+      'https://raw.githubusercontent.com/FossifyOrg/Gallery/main/fastlane/metadata/android/en-US/images/phoneScreenshots/3_en-US.png',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -468,8 +492,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'files',
-    previewTabs: ['Penyimpanan', 'Analisis Ruang', 'Arsip ZIP'],
+    iconUrl: 'https://raw.githubusercontent.com/FossifyOrg/File-Manager/main/fastlane/metadata/android/en-US/images/icon.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/FossifyOrg/File-Manager/main/fastlane/metadata/android/en-US/images/phoneScreenshots/1_en-US.png',
+      'https://raw.githubusercontent.com/FossifyOrg/File-Manager/main/fastlane/metadata/android/en-US/images/phoneScreenshots/2_en-US.png',
+      'https://raw.githubusercontent.com/FossifyOrg/File-Manager/main/fastlane/metadata/android/en-US/images/phoneScreenshots/3_en-US.png',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -533,8 +561,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'scanner',
-    previewTabs: ['Pindai Kamera', 'Ekspor & Kompres PDF', 'Teks OCR'],
+    iconUrl: 'https://raw.githubusercontent.com/ossappscollective/OSS-DocumentScanner/main/fastlane/metadata/com.akylas.documentscanner/android/en-US/images/icon.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/ossappscollective/OSS-DocumentScanner/main/fastlane/metadata/com.akylas.documentscanner/android/en-US/images/phoneScreenshots/1_en-US.jpg',
+      'https://raw.githubusercontent.com/ossappscollective/OSS-DocumentScanner/main/fastlane/metadata/com.akylas.documentscanner/android/en-US/images/phoneScreenshots/2_en-US.jpg',
+      'https://raw.githubusercontent.com/ossappscollective/OSS-DocumentScanner/main/fastlane/metadata/com.akylas.documentscanner/android/en-US/images/phoneScreenshots/3_en-US.jpg',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -598,8 +630,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'scanner',
-    previewTabs: ['Kompres Massal', 'Gambar ke PDF', 'Hapus Metadata'],
+    iconUrl: 'https://raw.githubusercontent.com/T8RIN/ImageToolbox/master/fastlane/metadata/android/en-US/images/icon.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/T8RIN/ImageToolbox/master/fastlane/metadata/android/en-US/images/phoneScreenshots/01.png',
+      'https://raw.githubusercontent.com/T8RIN/ImageToolbox/master/fastlane/metadata/android/en-US/images/phoneScreenshots/02.png',
+      'https://raw.githubusercontent.com/T8RIN/ImageToolbox/master/fastlane/metadata/android/en-US/images/phoneScreenshots/03.png',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -662,8 +698,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'weather',
-    previewTabs: ['Cuaca Hari Ini', 'Prakiraan 7 Hari', 'Kualitas Udara'],
+    iconUrl: 'https://raw.githubusercontent.com/breezy-weather/breezy-weather/main/fastlane/metadata/android/en-US/images/icon.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/breezy-weather/breezy-weather/main/fastlane/metadata/android/en-US/images/phoneScreenshots/01-main-header-light.png',
+      'https://raw.githubusercontent.com/breezy-weather/breezy-weather/main/fastlane/metadata/android/en-US/images/phoneScreenshots/02-main-header-dark.png',
+      'https://raw.githubusercontent.com/breezy-weather/breezy-weather/main/fastlane/metadata/android/en-US/images/phoneScreenshots/03-main-blocks-1.png',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -727,8 +767,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'maps',
-    previewTabs: ['Peta Luring', 'Navigasi Rute', 'Unduh Wilayah'],
+    iconUrl: 'https://raw.githubusercontent.com/organicmaps/organicmaps/master/android/app/src/fdroid/play/listings/en-US/graphics/icon/1.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/organicmaps/organicmaps/master/android/app/src/fdroid/play/listings/en-US/graphics/phone-screenshots/1.jpg',
+      'https://raw.githubusercontent.com/organicmaps/organicmaps/master/android/app/src/fdroid/play/listings/en-US/graphics/phone-screenshots/2.jpg',
+      'https://raw.githubusercontent.com/organicmaps/organicmaps/master/android/app/src/fdroid/play/listings/en-US/graphics/phone-screenshots/3.jpg',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -791,8 +835,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'media',
-    previewTabs: ['Antrean Putar', 'Langganan', 'Episode Baru'],
+    iconUrl: 'https://raw.githubusercontent.com/AntennaPod/StoreMetadata/main/listings/en-US/graphics/icon/icon.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/AntennaPod/StoreMetadata/main/listings/en-US/graphics/phone-screenshots/00.png',
+      'https://raw.githubusercontent.com/AntennaPod/StoreMetadata/main/listings/en-US/graphics/phone-screenshots/01.png',
+      'https://raw.githubusercontent.com/AntennaPod/StoreMetadata/main/listings/en-US/graphics/phone-screenshots/02.png',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -855,8 +903,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'media',
-    previewTabs: ['Lagu & Album', 'Sedang Diputar', 'Daftar Putar'],
+    iconUrl: 'https://raw.githubusercontent.com/OxygenCobalt/Auxio/dev/fastlane/metadata/android/en-US/images/icon.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/OxygenCobalt/Auxio/dev/fastlane/metadata/android/en-US/images/phoneScreenshots/shot0.png',
+      'https://raw.githubusercontent.com/OxygenCobalt/Auxio/dev/fastlane/metadata/android/en-US/images/phoneScreenshots/shot1.png',
+      'https://raw.githubusercontent.com/OxygenCobalt/Auxio/dev/fastlane/metadata/android/en-US/images/phoneScreenshots/shot2.png',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -920,8 +972,8 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'browser',
-    previewTabs: ['Tab & Adblock', 'Kontrol Privasi', 'Userscripts'],
+    iconUrl: null,
+    screenshots: [],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -984,8 +1036,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'firewall',
-    previewTabs: ['Log Koneksi', 'Aturan Aplikasi', 'Filter DNS'],
+    iconUrl: 'https://raw.githubusercontent.com/celzero/rethink-app/main/fastlane/metadata/android/en-US/images/icon.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/celzero/rethink-app/main/fastlane/metadata/android/en-US/phoneScreenshots/1.png',
+      'https://raw.githubusercontent.com/celzero/rethink-app/main/fastlane/metadata/android/en-US/phoneScreenshots/2.png',
+      'https://raw.githubusercontent.com/celzero/rethink-app/main/fastlane/metadata/android/en-US/phoneScreenshots/3.png',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -1048,8 +1104,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'files',
-    previewTabs: ['Folder Sinkron', 'Perangkat Terhubung', 'Kondisi Daya'],
+    iconUrl: 'https://raw.githubusercontent.com/researchxxl/syncthing-android/main/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/researchxxl/syncthing-android/main/app/src/main/play/listings/en-US/graphics/phone-screenshots/1.png',
+      'https://raw.githubusercontent.com/researchxxl/syncthing-android/main/app/src/main/play/listings/en-US/graphics/phone-screenshots/2.png',
+      'https://raw.githubusercontent.com/researchxxl/syncthing-android/main/app/src/main/play/listings/en-US/graphics/phone-screenshots/3.png',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -1112,8 +1172,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'mail',
-    previewTabs: ['Kotak Masuk', 'Tulis & Enkripsi', 'Multi-Akun'],
+    iconUrl: 'https://raw.githubusercontent.com/thunderbird/thunderbird-android/main/app-metadata/net.thunderbird.android/en-US/images/icon.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/thunderbird/thunderbird-android/main/app-metadata/net.thunderbird.android/en-US/images/phoneScreenshots/1.png',
+      'https://raw.githubusercontent.com/thunderbird/thunderbird-android/main/app-metadata/net.thunderbird.android/en-US/images/phoneScreenshots/2.png',
+      'https://raw.githubusercontent.com/thunderbird/thunderbird-android/main/app-metadata/net.thunderbird.android/en-US/images/phoneScreenshots/3.png',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -1176,8 +1240,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'notes',
-    previewTabs: ['Editor Markdown', 'QuickNote', 'Daftar Berkas'],
+    iconUrl: 'https://raw.githubusercontent.com/gsantner/markor/master/app/src/main/ic_launcher-web.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/gsantner/markor/master/metadata/en-US/phoneScreenshots/01.jpg',
+      'https://raw.githubusercontent.com/gsantner/markor/master/metadata/en-US/phoneScreenshots/02.jpg',
+      'https://raw.githubusercontent.com/gsantner/markor/master/metadata/en-US/phoneScreenshots/03.jpg',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -1240,8 +1308,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'notes',
-    previewTabs: ['Kanvas Catatan', 'Anotasi PDF', 'Rak Buku'],
+    iconUrl: 'https://raw.githubusercontent.com/saber-notes/saber/main/assets/icon/icon.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/saber-notes/saber/main/metadata/en-US/images/phoneScreenshots/1_home.png',
+      'https://raw.githubusercontent.com/saber-notes/saber/main/metadata/en-US/images/phoneScreenshots/2_editor.png',
+      'https://raw.githubusercontent.com/saber-notes/saber/main/metadata/en-US/images/phoneScreenshots/4_settings.png',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -1304,8 +1376,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'flashcards',
-    previewTabs: ['Daftar Dek', 'Ulas Kartu', 'Statistik Belajar'],
+    iconUrl: 'https://raw.githubusercontent.com/ankidroid/Anki-Android/main/fastlane/metadata/android/en-US/images/icon.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/ankidroid/Anki-Android/main/fastlane/metadata/android/en-US/images/phoneScreenshots/1.png',
+      'https://raw.githubusercontent.com/ankidroid/Anki-Android/main/fastlane/metadata/android/en-US/images/phoneScreenshots/2.png',
+      'https://raw.githubusercontent.com/ankidroid/Anki-Android/main/fastlane/metadata/android/en-US/images/phoneScreenshots/3.png',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -1368,8 +1444,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'keyboard',
-    previewTabs: ['Tata Letak', 'Clipboard Lokal', 'Kamus & Tema'],
+    iconUrl: 'https://raw.githubusercontent.com/HeliBorg/HeliBoard/main/fastlane/metadata/android/en-US/images/icon.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/HeliBorg/HeliBoard/main/fastlane/metadata/android/en-US/images/phoneScreenshots/1.png',
+      'https://raw.githubusercontent.com/HeliBorg/HeliBoard/main/fastlane/metadata/android/en-US/images/phoneScreenshots/10.png',
+      'https://raw.githubusercontent.com/HeliBorg/HeliBoard/main/fastlane/metadata/android/en-US/images/phoneScreenshots/11.png',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -1432,8 +1512,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'launcher',
-    previewTabs: ['Layar Beranda', 'Pencarian Cepat', 'Tag Aplikasi'],
+    iconUrl: 'https://raw.githubusercontent.com/MM2-0/Kvaesitso/main/fastlane/metadata/android/en-US/images/icon.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/MM2-0/Kvaesitso/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot01.jpg',
+      'https://raw.githubusercontent.com/MM2-0/Kvaesitso/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot02.jpg',
+      'https://raw.githubusercontent.com/MM2-0/Kvaesitso/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot03.jpg',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -1496,8 +1580,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'firewall',
-    previewTabs: ['Daftar Aplikasi', 'Aturan Layar Mati', 'Statistik Sesi'],
+    iconUrl: 'https://raw.githubusercontent.com/M66B/NetGuard/master/fastlane/metadata/android/en-US/images/icon.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/M66B/NetGuard/master/fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg',
+      'https://raw.githubusercontent.com/M66B/NetGuard/master/fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg',
+      'https://raw.githubusercontent.com/M66B/NetGuard/master/fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -1559,8 +1647,10 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'media',
-    previewTabs: ['Lagu & Folder', 'Sedang Diputar', 'Equalizer'],
+    iconUrl: 'https://raw.githubusercontent.com/VinylMusicPlayer/VinylMusicPlayer/master/app/src/main/ic_launcher-playstore.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/VinylMusicPlayer/VinylMusicPlayer/master/art/art.png',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -1615,8 +1705,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'keyboard',
-    previewTabs: ['Tata Letak Lama', 'Pengaturan', 'Status Arsip'],
+    iconUrl: 'https://raw.githubusercontent.com/openboard-team/openboard/master/fastlane/metadata/android/en-US/images/icon.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/openboard-team/openboard/master/fastlane/metadata/android/en-US/images/phoneScreenshots/1_en-US.png',
+      'https://raw.githubusercontent.com/openboard-team/openboard/master/fastlane/metadata/android/en-US/images/phoneScreenshots/2_en-US.png',
+      'https://raw.githubusercontent.com/openboard-team/openboard/master/fastlane/metadata/android/en-US/images/phoneScreenshots/3_en-US.png',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -1663,8 +1757,8 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'browser',
-    previewTabs: ['Chromium v108', 'Adblock Arsip', 'Status Usang'],
+    iconUrl: 'https://www.bromite.org/android-icon-192x192.png',
+    screenshots: [],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
   {
@@ -1711,8 +1805,12 @@ export const APPS = [
         ],
       },
     ],
-    previewArchetype: 'files',
-    previewTabs: ['Folder Lama', 'Ekspor Konfigurasi', 'Arsip Resmi'],
+    iconUrl: 'https://raw.githubusercontent.com/syncthing/syncthing-android/main/app/src/main/play/listings/en-GB/graphics/icon/icon.png',
+    screenshots: [
+      'https://raw.githubusercontent.com/syncthing/syncthing-android/main/app/src/main/play/listings/en-GB/graphics/phone-screenshots/screenshot_phone_1.png',
+      'https://raw.githubusercontent.com/syncthing/syncthing-android/main/app/src/main/play/listings/en-GB/graphics/phone-screenshots/screenshot_phone_2.png',
+      'https://raw.githubusercontent.com/syncthing/syncthing-android/main/app/src/main/play/listings/en-GB/graphics/phone-screenshots/screenshot_phone_3.png',
+    ],
     dataSource: 'Metadata GitHub API + Kurasi Manual',
   },
 ];

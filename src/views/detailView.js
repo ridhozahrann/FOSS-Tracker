@@ -15,7 +15,7 @@ import {
 } from '../lib/obtainium.js';
 import { renderAppEmblem } from '../components/appIcons.js';
 import { icon } from '../components/icons.js';
-import { renderScreenPreview } from '../components/screenPreviews.js';
+import { renderScreenshotGallery } from '../components/screenPreviews.js';
 
 const APP_MAP = new Map(APPS.map((a) => [a.slug, a]));
 const CATEGORY_MAP = new Map(CATEGORIES.map((c) => [c.id, c.label]));
@@ -74,7 +74,7 @@ export function renderDetailView(slug, detailState, savedSlugs, liveMeta) {
 
       <header class="detail-header">
         <div class="detail-identity">
-          ${renderAppEmblem(app.slug, app.name, true)}
+          ${renderAppEmblem(app, true)}
           <div style="min-width:0;">
             <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;">
               <h1 class="detail-title">${escapeHtml(app.name)}</h1>
@@ -190,28 +190,13 @@ export function renderDetailView(slug, detailState, savedSlugs, liveMeta) {
       <div class="detail-columns">
         <div>
           <section class="panel" aria-labelledby="preview-heading">
-            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-              <h2 id="preview-heading" class="panel-title" style="margin:0;">Pratinjau Antarmuka</h2>
-              <span class="mono" style="font-size:11.5px;color:var(--ink-muted);">Ilustrasi Tata Letak Interaktif</span>
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+              <h2 id="preview-heading" class="panel-title" style="margin:0;">Screenshot Antarmuka</h2>
+              <span class="mono" style="font-size:11.5px;color:var(--ink-muted);">
+                ${app.screenshots && app.screenshots.length > 0 ? `${app.screenshots.length} tangkapan layar` : 'Metadata publik'}
+              </span>
             </div>
-            <div class="preview-tabs" role="tablist" aria-label="Tab pratinjau antarmuka">
-              ${(app.previewTabs || ['Beranda', 'Fitur', 'Pengaturan'])
-                .map(
-                  (tab, idx) => `
-                    <button
-                      type="button"
-                      role="tab"
-                      class="preview-tab ${detailState.previewTab === idx ? 'is-active' : ''}"
-                      data-preview-tab="${idx}"
-                      aria-selected="${detailState.previewTab === idx}"
-                    >
-                      ${escapeHtml(tab)}
-                    </button>
-                  `
-                )
-                .join('')}
-            </div>
-            ${renderScreenPreview(app, detailState.previewTab || 0)}
+            ${renderScreenshotGallery(app, detailState.lightboxUrl)}
           </section>
 
           <section class="panel" aria-labelledby="features-heading">

@@ -1,3 +1,5 @@
+import { escapeHtml } from '../lib/dom.js';
+
 const EMBLEM_STYLES = {
   newpipe: { bg: '#F4E4E2', fg: '#A33327', shape: '<polygon points="10,8 21,14 10,20" fill="currentColor"/><circle cx="14" cy="14" r="10.5" fill="none" stroke="currentColor" stroke-width="1.6"/>' },
   seal: { bg: '#E3ECEF', fg: '#1D546B', shape: '<path d="M14 5v11M9 12l5 5 5-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><rect x="6" y="19" width="16" height="3" rx="1.5" fill="currentColor"/>' },
@@ -28,18 +30,30 @@ const EMBLEM_STYLES = {
   'syncthing-official': { bg: '#F3E3E1', fg: '#8F3126', shape: '<circle cx="8" cy="14" r="2.2" fill="currentColor"/><circle cx="19" cy="8.5" r="2.2" fill="currentColor"/><circle cx="19" cy="19.5" r="2.2" fill="currentColor"/><path d="M10 13l7-3.5M10 15l7 3.5" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/>' },
 };
 
-export function renderAppEmblem(slug, name, large = false) {
+export function renderAppEmblem(slugOrApp, nameArg, large = false, iconUrlArg = null) {
+  const isObj = typeof slugOrApp === 'object' && slugOrApp !== null;
+  const slug = isObj ? slugOrApp.slug : slugOrApp;
+  const name = isObj ? slugOrApp.name : nameArg;
+  const isLarge = isObj ? Boolean(nameArg) : large;
+  const iconUrl = isObj ? slugOrApp.iconUrl : iconUrlArg;
+
   const style = EMBLEM_STYLES[slug] || {
     bg: '#EAE6DC',
     fg: '#171614',
-    shape: `<text x="14" y="18" text-anchor="middle" font-family="monospace" font-size="12" font-weight="700" fill="currentColor">${String(name || '?').slice(0, 2).toUpperCase()}</text>`,
+    shape: `<text x="14" y="18" text-anchor="middle" font-family="monospace" font-size="12" font-weight="700" fill="currentColor">${escapeHtml(String(name || '?').slice(0, 2).toUpperCase())}</text>`,
   };
-  const cls = large ? 'app-emblem app-emblem-lg' : 'app-emblem';
+  const cls = isLarge ? 'app-emblem app-emblem-lg' : 'app-emblem';
+
   return `
     <div class="${cls}" style="background:${style.bg};color:${style.fg};" aria-hidden="true">
       <svg viewBox="0 0 28 28" width="100%" height="100%">
         ${style.shape}
       </svg>
+      ${
+        iconUrl
+          ? `<img class="app-emblem-img" src="${escapeHtml(iconUrl)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" />`
+          : ''
+      }
     </div>
   `;
 }
